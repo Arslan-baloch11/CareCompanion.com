@@ -1,0 +1,8 @@
+{
+  "name": "KindredCare International",
+  "description": "A trusted international homecare and companionship platform connecting families with background-verified caregivers for elderly and daily living support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

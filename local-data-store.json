@@ -1,0 +1,633 @@
+{
+  "users": [
+    {
+      "id": "user_admin_01",
+      "name": "Kindred Administrator",
+      "email": "admin@kindredcare.org",
+      "role": "admin",
+      "phone": "+1 (555) 019-2831",
+      "country": "United States",
+      "currency": "USD",
+      "isEmailVerified": true,
+      "status": "active",
+      "createdAt": "2026-08-22T06:32:25.956Z",
+      "passwordHash": "d93ef621faaa3bc30f0fa1276c3b35a6:9c639b77e5f712d68f331f55b14235c05b3d14348a087bcd1e680d1ea1e49317129984d0e69ba55ded80179d0f742854d0c2a5ee24323097dbffae724a38bb08"
+    },
+    {
+      "id": "user_cust_claire",
+      "name": "Claire Kensington",
+      "email": "claire.family@kindredcare.org",
+      "role": "customer",
+      "phone": "+1 (555) 438-9921",
+      "country": "United States",
+      "currency": "USD",
+      "avatarUrl": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=256",
+      "isEmailVerified": true,
+      "status": "active",
+      "createdAt": "2026-09-11T06:32:25.996Z",
+      "passwordHash": "e9c71440061ee07df70155625222447b:cc6f4dc36e866a6a5622f77b9bf632ca5c95e2d5a6db69be5ef1f22aa45549f5b13a007ac9ff0c779057eefc151a6417274e8f3fbd75db41f85665d4300cc94d"
+    },
+    {
+      "id": "user_care_sarah",
+      "name": "Sarah Mitchell, RN",
+      "email": "sarah.mitchell@kindredcare.org",
+      "role": "caregiver",
+      "phone": "+1 (555) 782-1144",
+      "country": "United States",
+      "currency": "USD",
+      "avatarUrl": "/src/assets/images/caregiver_sarah_avatar_1792563356382.jpg",
+      "isEmailVerified": true,
+      "status": "active",
+      "createdAt": "2026-09-06T06:32:26.036Z",
+      "passwordHash": "7ff38eb341f69e2143c244bc887516e6:278831a41f02ce1bfc44558b23d08d8393252ac59ddf60814fdaf8cf3b33d40dbe44c838cbb5c154d280ec86ba0fd4dc632a9a84ffc5b7d9ddacc39d83e30521"
+    },
+    {
+      "id": "user_care_david",
+      "name": "David Morrison",
+      "email": "david.morrison@kindredcare.org",
+      "role": "caregiver",
+      "phone": "+1 (555) 332-9011",
+      "country": "United States",
+      "currency": "USD",
+      "avatarUrl": "/src/assets/images/caregiver_david_avatar_1792563356698.jpg",
+      "isEmailVerified": true,
+      "status": "active",
+      "createdAt": "2026-09-16T06:32:26.062Z",
+      "passwordHash": "a6dd00b375a8e75babd679d3715e5336:32a7be6285f2b4c6b64e13fe8d036331bc7b6a75dc24e7f25ad0b9392ed030e92fed382fdd9c5493ec76c3b2264ddb18732b925f662d4ac777a1d8bcd43355e4"
+    },
+    {
+      "id": "user_care_elena",
+      "name": "Elena Vance",
+      "email": "elena.vance@kindredcare.org",
+      "role": "caregiver",
+      "phone": "+1 (555) 890-3412",
+      "country": "United States",
+      "currency": "USD",
+      "avatarUrl": "/src/assets/images/caregiver_elena_avatar_1792563356911.jpg",
+      "isEmailVerified": true,
+      "status": "active",
+      "createdAt": "2026-09-26T06:32:26.088Z",
+      "passwordHash": "58a7bcfbcfa9aa03a1ff8ae1d9aa351c:f8167705ce0c992a76815e1fe11fdd1d3a0e167fe713f9825da72606c46ba4aeb85c89ac9b1d7029376ef9ebd59bfe66f72aab3a76a9081c00201f5cbec6ffae"
+    },
+    {
+      "id": "user_care_applicant_marcus",
+      "name": "Marcus Chen",
+      "email": "marcus.chen@kindredcare.org",
+      "role": "caregiver",
+      "phone": "+1 (555) 671-4409",
+      "country": "United States",
+      "currency": "USD",
+      "avatarUrl": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=256",
+      "isEmailVerified": true,
+      "status": "active",
+      "createdAt": "2026-10-19T06:32:26.113Z",
+      "passwordHash": "b87796178b2be7b3689d52a84eb71ea6:d48312304fa2e8a2790eb8b42c2c179198398bc85d745dc73217832387e3fd49e28832333418714195eabf76b89789b323536e6882c942e65462ae74872f9b58"
+    },
+    {
+      "id": "user_1792564360811_z22c",
+      "name": "Test User",
+      "email": "test.qa@gmail.com",
+      "role": "customer",
+      "phone": "",
+      "country": "United States",
+      "currency": "USD",
+      "isEmailVerified": true,
+      "status": "active",
+      "createdAt": "2026-10-21T06:32:40.811Z",
+      "passwordHash": "19b42e448a9010977bfc9f034ef66476:189348cc1c15465bf6457c3f00895cf0cd794d83fa48eb6a317b4d810ec02cb06a0bcfbd2b0af85e0248a0575c6985a253c28fb4c3a819a0e6d79a430b459554"
+    },
+    {
+      "id": "user_1792564770650_37c1",
+      "name": "Arslan Ahmadani",
+      "email": "arslanahmadani104@gmail.com",
+      "role": "customer",
+      "phone": "",
+      "country": "United States",
+      "currency": "USD",
+      "isEmailVerified": false,
+      "status": "active",
+      "createdAt": "2026-10-21T06:39:30.650Z",
+      "passwordHash": "5f2ecea4097b9dfbfd1b65ba01f64b0d:22ef78f5e314552ad4501fd92123378f5432a16ae17f6295b2d38fc40e20a6529fcff05d06f4686e3ea136baac4a08b61cf94b2a3e96ed7d1f533cba12b63e27"
+    }
+  ],
+  "caregivers": [
+    {
+      "id": "cg_sarah",
+      "userId": "user_care_sarah",
+      "name": "Sarah Mitchell, RN",
+      "email": "sarah.mitchell@kindredcare.org",
+      "avatarUrl": "/src/assets/images/caregiver_sarah_avatar_1792563356382.jpg",
+      "tagline": "Certified Geriatric Nurse & Dedicated Senior Companion",
+      "bio": "With over 8 years in elderly care and post-operative recovery, I specialize in providing dignified, joyful non-medical companionship, medication reminders, meal preparation, and cognitive stimulation for seniors living independently.",
+      "yearsExperience": 8,
+      "hourlyRate": 32,
+      "city": "Seattle, WA",
+      "country": "United States",
+      "serviceRadiusKm": 25,
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "services": [
+        "companionship",
+        "senior_care",
+        "daily_living_assistance",
+        "medication_reminders",
+        "meal_preparation",
+        "respite_care"
+      ],
+      "identityVerified": true,
+      "qualificationVerified": true,
+      "backgroundCheckPassed": true,
+      "verificationStatus": "verified",
+      "availableDays": [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday"
+      ],
+      "rating": 4.95,
+      "reviewCount": 38,
+      "completedBookingsCount": 84,
+      "documents": [
+        {
+          "id": "doc_sarah_id",
+          "type": "government_id",
+          "title": "US Passport Verification",
+          "fileUrl": "/docs/samples/sarah_passport.pdf",
+          "status": "verified",
+          "submittedAt": "2026-09-07T06:32:26.138Z",
+          "reviewedAt": "2026-09-08T06:32:26.138Z",
+          "notes": "Identity confirmed against federal registry."
+        },
+        {
+          "id": "doc_sarah_nurs",
+          "type": "nursing_certification",
+          "title": "Washington State RN License #RN604812",
+          "fileUrl": "/docs/samples/sarah_rn_license.pdf",
+          "status": "verified",
+          "submittedAt": "2026-09-07T06:32:26.138Z",
+          "reviewedAt": "2026-09-08T06:32:26.138Z",
+          "notes": "Active good standing verified with Department of Health."
+        },
+        {
+          "id": "doc_sarah_bg",
+          "type": "police_check",
+          "title": "FBI / State Background Check Certificate",
+          "fileUrl": "/docs/samples/sarah_police_check.pdf",
+          "status": "verified",
+          "submittedAt": "2026-09-07T06:32:26.138Z",
+          "reviewedAt": "2026-09-08T06:32:26.138Z",
+          "notes": "Clean record. Zero infractions."
+        }
+      ]
+    },
+    {
+      "id": "cg_david",
+      "userId": "user_care_david",
+      "name": "David Morrison",
+      "email": "david.morrison@kindredcare.org",
+      "avatarUrl": "/src/assets/images/caregiver_david_avatar_1792563356698.jpg",
+      "tagline": "Compassionate Elder Companion & Dementia Support Partner",
+      "bio": "Patient and attentive companion focused on daily walks, stimulating conversations, arts, transport to medical appointments, and gentle assistance. Certified in Alzheimer and memory care non-medical engagement.",
+      "yearsExperience": 6,
+      "hourlyRate": 28,
+      "city": "Bellevue, WA",
+      "country": "United States",
+      "serviceRadiusKm": 30,
+      "languages": [
+        "English"
+      ],
+      "services": [
+        "companionship",
+        "errands_transport",
+        "dementia_support",
+        "daily_living_assistance",
+        "light_housekeeping"
+      ],
+      "identityVerified": true,
+      "qualificationVerified": true,
+      "backgroundCheckPassed": true,
+      "verificationStatus": "verified",
+      "availableDays": [
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Saturday",
+        "Sunday"
+      ],
+      "rating": 4.88,
+      "reviewCount": 26,
+      "completedBookingsCount": 52,
+      "documents": [
+        {
+          "id": "doc_david_id",
+          "type": "government_id",
+          "title": "State Real-ID Driver License",
+          "fileUrl": "/docs/samples/david_id.pdf",
+          "status": "verified",
+          "submittedAt": "2026-09-17T06:32:26.138Z",
+          "reviewedAt": "2026-09-18T06:32:26.138Z"
+        },
+        {
+          "id": "doc_david_cpr",
+          "type": "cpr_first_aid",
+          "title": "American Heart Association CPR / BLS",
+          "fileUrl": "/docs/samples/david_cpr.pdf",
+          "status": "verified",
+          "submittedAt": "2026-09-17T06:32:26.138Z",
+          "reviewedAt": "2026-09-18T06:32:26.138Z"
+        },
+        {
+          "id": "doc_david_bg",
+          "type": "police_check",
+          "title": "Comprehensive National Background Check",
+          "fileUrl": "/docs/samples/david_bg.pdf",
+          "status": "verified",
+          "submittedAt": "2026-09-17T06:32:26.138Z",
+          "reviewedAt": "2026-09-18T06:32:26.138Z"
+        }
+      ]
+    },
+    {
+      "id": "cg_elena",
+      "userId": "user_care_elena",
+      "name": "Elena Vance",
+      "email": "elena.vance@kindredcare.org",
+      "avatarUrl": "/src/assets/images/caregiver_elena_avatar_1792563356911.jpg",
+      "tagline": "Experienced Family Caregiver & Nutrition Specialist",
+      "bio": "Dedicated homecare companion with a passion for wholesome home-cooked meals, physical mobility support, reading companionship, and social interaction for seniors maintaining active lives at home.",
+      "yearsExperience": 10,
+      "hourlyRate": 35,
+      "city": "Redmond, WA",
+      "country": "United States",
+      "serviceRadiusKm": 20,
+      "languages": [
+        "English",
+        "French",
+        "Italian"
+      ],
+      "services": [
+        "companionship",
+        "senior_care",
+        "meal_preparation",
+        "daily_living_assistance",
+        "light_housekeeping",
+        "respite_care"
+      ],
+      "identityVerified": true,
+      "qualificationVerified": true,
+      "backgroundCheckPassed": true,
+      "verificationStatus": "verified",
+      "availableDays": [
+        "Monday",
+        "Wednesday",
+        "Friday",
+        "Saturday"
+      ],
+      "rating": 5,
+      "reviewCount": 42,
+      "completedBookingsCount": 96,
+      "documents": [
+        {
+          "id": "doc_elena_id",
+          "type": "government_id",
+          "title": "US Passport Verification",
+          "fileUrl": "/docs/samples/elena_passport.pdf",
+          "status": "verified",
+          "submittedAt": "2026-09-27T06:32:26.138Z",
+          "reviewedAt": "2026-09-28T06:32:26.138Z"
+        },
+        {
+          "id": "doc_elena_bg",
+          "type": "police_check",
+          "title": "State Patrol Criminal History Clearance",
+          "fileUrl": "/docs/samples/elena_bg.pdf",
+          "status": "verified",
+          "submittedAt": "2026-09-27T06:32:26.138Z",
+          "reviewedAt": "2026-09-28T06:32:26.138Z"
+        }
+      ]
+    },
+    {
+      "id": "cg_marcus",
+      "userId": "user_care_applicant_marcus",
+      "name": "Marcus Chen",
+      "email": "marcus.chen@kindredcare.org",
+      "avatarUrl": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=256",
+      "tagline": "Physical Therapy Assistant & Senior Fitness Companion",
+      "bio": "Former sports therapist now specializing in safe mobility routines, fall prevention, walking companionship, and grocery assistance for older adults.",
+      "yearsExperience": 4,
+      "hourlyRate": 27,
+      "city": "Kirkland, WA",
+      "country": "United States",
+      "serviceRadiusKm": 15,
+      "languages": [
+        "English",
+        "Mandarin"
+      ],
+      "services": [
+        "companionship",
+        "errands_transport",
+        "daily_living_assistance"
+      ],
+      "identityVerified": false,
+      "qualificationVerified": true,
+      "backgroundCheckPassed": false,
+      "verificationStatus": "pending",
+      "availableDays": [
+        "Monday",
+        "Thursday",
+        "Friday"
+      ],
+      "rating": 0,
+      "reviewCount": 0,
+      "completedBookingsCount": 0,
+      "documents": [
+        {
+          "id": "doc_marcus_id",
+          "type": "government_id",
+          "title": "Driver License Verification",
+          "fileUrl": "/docs/samples/marcus_license.pdf",
+          "status": "verified",
+          "submittedAt": "2026-10-20T06:32:26.138Z",
+          "notes": "Awaiting administrator identity check.",
+          "reviewedAt": "2026-11-25T06:20:54.880Z"
+        },
+        {
+          "id": "doc_marcus_cert",
+          "type": "nursing_certification",
+          "title": "Physical Therapy Assistant Diploma",
+          "fileUrl": "/docs/samples/marcus_diploma.pdf",
+          "status": "pending",
+          "submittedAt": "2026-10-20T06:32:26.138Z"
+        },
+        {
+          "id": "doc_marcus_bg",
+          "type": "police_check",
+          "title": "County Criminal Records Check",
+          "fileUrl": "/docs/samples/marcus_bg.pdf",
+          "status": "pending",
+          "submittedAt": "2026-10-20T06:32:26.138Z"
+        }
+      ]
+    }
+  ],
+  "bookings": [],
+  "reviews": [
+    {
+      "id": "rev_01",
+      "bookingId": "book_102",
+      "caregiverId": "cg_david",
+      "customerId": "user_cust_claire",
+      "customerName": "Claire Kensington",
+      "rating": 5,
+      "comment": "David is an absolute blessing for my mother Eleanor. He brought so much cheerfulness and genuine patience during their afternoon session. She looked forward to their conversation and felt respected and heard.",
+      "serviceType": "companionship",
+      "createdAt": "2026-10-19T06:32:26.138Z",
+      "isModerated": true
+    },
+    {
+      "id": "rev_02",
+      "bookingId": "book_legacy_01",
+      "caregiverId": "cg_sarah",
+      "customerId": "user_cust_robert",
+      "customerName": "Robert Sterling",
+      "rating": 5,
+      "comment": "Sarah’s registered nursing background brings complete peace of mind. Her professionalism, kindness, and meticulous care for my father during his recovery exceeded every expectation.",
+      "serviceType": "senior_care",
+      "createdAt": "2026-10-09T06:32:26.138Z",
+      "isModerated": true
+    },
+    {
+      "id": "rev_03",
+      "bookingId": "book_legacy_02",
+      "caregiverId": "cg_elena",
+      "customerId": "user_cust_miranda",
+      "customerName": "Miranda Thorne",
+      "rating": 5,
+      "comment": "Elena cooked a wonderful wholesome Mediterranean meal and assisted my aunt with safe stretching exercises. An exceptional, warm-hearted professional.",
+      "serviceType": "meal_preparation",
+      "createdAt": "2026-10-06T06:32:26.138Z",
+      "isModerated": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "msg_01",
+      "conversationId": "conv_claire_sarah",
+      "senderId": "user_cust_claire",
+      "senderName": "Claire Kensington",
+      "senderRole": "customer",
+      "recipientId": "user_care_sarah",
+      "text": "Hello Sarah! Eleanor is very excited to meet you for the upcoming visit on Thursday. She prefers chamomile tea around 11 AM.",
+      "timestamp": "2026-10-19T18:32:26.138Z",
+      "read": true
+    },
+    {
+      "id": "msg_02",
+      "conversationId": "conv_claire_sarah",
+      "senderId": "user_care_sarah",
+      "senderName": "Sarah Mitchell, RN",
+      "senderRole": "caregiver",
+      "recipientId": "user_cust_claire",
+      "text": "Wonderful, Claire! Chamomile tea sounds delightful. I have thoroughly reviewed her medication chart and will ensure we take our garden walk comfortably. See you both at 10 AM.",
+      "timestamp": "2026-10-19T19:32:26.138Z",
+      "read": true
+    }
+  ],
+  "transactions": [],
+  "subscriptions": [
+    {
+      "id": "sub_family_claire",
+      "userId": "user_cust_claire",
+      "planName": "Family Guardian Membership",
+      "priceMonthly": 24,
+      "currency": "USD",
+      "status": "trialing",
+      "trialStartDate": "2026-10-11T06:32:26.138Z",
+      "trialEndDate": "2026-11-10T06:32:26.138Z",
+      "renewalDate": "2026-11-10T06:32:26.138Z",
+      "features": [
+        "First-month free trial included",
+        "0% platform booking fee discount",
+        "Priority caregiver matching",
+        "Dedicated family care coordinator",
+        "24/7 emergency escalation hotline"
+      ]
+    }
+  ],
+  "emailLogs": [
+    {
+      "id": "email_1795588047626_fozo0",
+      "recipient": "claire.family@kindredcare.org",
+      "subject": "KindredCare International: Password Reset Verification Code",
+      "type": "password_reset",
+      "status": "delivered",
+      "provider": "system_outbox",
+      "timestamp": "2026-11-25T06:27:27.626Z",
+      "otpCodeSnippet": "590094"
+    },
+    {
+      "id": "email_1792564771463_38ocx",
+      "recipient": "arslanahmadani104@gmail.com",
+      "subject": "KindredCare International: Your 6-Digit Email Verification Code",
+      "type": "otp_verification",
+      "status": "delivered",
+      "provider": "system_outbox",
+      "timestamp": "2026-10-21T06:39:31.463Z",
+      "otpCodeSnippet": "646514"
+    },
+    {
+      "id": "email_1792564360838_2zwi3",
+      "recipient": "test.qa@gmail.com",
+      "subject": "KindredCare International: Your 6-Digit Email Verification Code",
+      "type": "otp_verification",
+      "status": "delivered",
+      "provider": "system_outbox",
+      "timestamp": "2026-10-21T06:32:40.838Z",
+      "otpCodeSnippet": "558246"
+    },
+    {
+      "id": "email_01",
+      "recipient": "claire.family@kindredcare.org",
+      "subject": "KindredCare International: Your 6-Digit Verification Code",
+      "type": "otp_verification",
+      "status": "delivered",
+      "provider": "gmail_smtp",
+      "timestamp": "2026-09-11T06:32:26.138Z",
+      "otpCodeSnippet": "839201"
+    },
+    {
+      "id": "email_02",
+      "recipient": "claire.family@kindredcare.org",
+      "subject": "Booking Confirmed: Visit Scheduled with Sarah Mitchell, RN (KND-9841)",
+      "type": "booking_confirmation",
+      "status": "delivered",
+      "provider": "gmail_smtp",
+      "timestamp": "2026-10-19T06:32:26.138Z"
+    }
+  ],
+  "auditLogs": [
+    {
+      "id": "audit_1795588658478",
+      "actorId": "user_1795588658278_x6t7",
+      "actorEmail": "hod.check.temp@example.com",
+      "action": "ACCOUNT_DELETED",
+      "targetType": "User",
+      "targetId": "user_1795588658278_x6t7",
+      "timestamp": "2026-11-25T06:37:38.478Z",
+      "details": "User exercised privacy deletion rights."
+    },
+    {
+      "id": "audit_1795587654881",
+      "actorId": "user_admin_01",
+      "actorEmail": "admin@kindredcare.org",
+      "action": "CAREGIVER_BADGE_APPROVE",
+      "targetType": "CaregiverProfile",
+      "targetId": "cg_marcus",
+      "timestamp": "2026-11-25T06:20:54.881Z",
+      "details": "Approved qualification for Marcus Chen."
+    },
+    {
+      "id": "audit_01",
+      "actorId": "user_admin_01",
+      "actorEmail": "admin@kindredcare.org",
+      "action": "CAREGIVER_VERIFIED",
+      "targetType": "CaregiverProfile",
+      "targetId": "cg_sarah",
+      "timestamp": "2026-09-08T06:32:26.138Z",
+      "details": "Approved RN License #RN604812 and Background Check."
+    },
+    {
+      "id": "audit_02",
+      "actorId": "user_admin_01",
+      "actorEmail": "admin@kindredcare.org",
+      "action": "SETTINGS_UPDATE",
+      "targetType": "SystemSettings",
+      "targetId": "global",
+      "timestamp": "2026-10-06T06:32:26.138Z",
+      "details": "Configured international multi-currency exchange rates and 30-day trial."
+    }
+  ],
+  "disputes": [
+    {
+      "id": "disp_01",
+      "bookingId": "book_legacy_09",
+      "bookingCode": "KND-7712",
+      "reportedByUserId": "user_cust_claire",
+      "reporterRole": "customer",
+      "reporterName": "Claire Kensington",
+      "againstUserId": "user_care_applicant_marcus",
+      "againstName": "Marcus Chen",
+      "reason": "Schedule delay inquiry",
+      "description": "Caregiver was delayed by 25 minutes due to heavy highway traffic. Seeking partial time credit adjustment.",
+      "status": "resolved",
+      "createdAt": "2026-10-11T06:32:26.138Z",
+      "resolutionNotes": "Dispute mediated. 30-minute credit applied to customer account. Both parties satisfied."
+    }
+  ],
+  "otps": {
+    "arslanahmadani104@gmail.com": {
+      "email": "arslanahmadani104@gmail.com",
+      "code": "646514",
+      "purpose": "verification",
+      "expiresAt": 1792565370649,
+      "attempts": 0,
+      "lastSentAt": 1792564770649
+    },
+    "claire.family@kindredcare.org": {
+      "email": "claire.family@kindredcare.org",
+      "code": "590094",
+      "purpose": "password_reset",
+      "expiresAt": 1795588646192,
+      "attempts": 0,
+      "lastSentAt": 1795588046192
+    }
+  },
+  "settings": {
+    "defaultCurrency": "USD",
+    "platformFeePercent": 15,
+    "freeTrialDays": 30,
+    "supportedCurrencies": [
+      {
+        "code": "USD",
+        "symbol": "$",
+        "rateAgainstUSD": 1,
+        "name": "US Dollar"
+      },
+      {
+        "code": "GBP",
+        "symbol": "£",
+        "rateAgainstUSD": 0.78,
+        "name": "British Pound"
+      },
+      {
+        "code": "EUR",
+        "symbol": "€",
+        "rateAgainstUSD": 0.92,
+        "name": "Euro"
+      },
+      {
+        "code": "CAD",
+        "symbol": "C$",
+        "rateAgainstUSD": 1.36,
+        "name": "Canadian Dollar"
+      },
+      {
+        "code": "AUD",
+        "symbol": "A$",
+        "rateAgainstUSD": 1.52,
+        "name": "Australian Dollar"
+      },
+      {
+        "code": "SGD",
+        "symbol": "S$",
+        "rateAgainstUSD": 1.34,
+        "name": "Singapore Dollar"
+      }
+    ],
+    "smtpConfigured": true
+  }
+}
