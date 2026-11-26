@@ -16,7 +16,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Restore original /api/* path when invoked through Vercel rewrite rules
+// Restore original /api/* path if Vercel invoked /api/index.js with rewritten path headers
 app.use((req, _res, next) => {
   const rawVercelPath = req.query.__vercel_path;
   if (rawVercelPath) {
@@ -34,6 +34,14 @@ app.use((req, _res, next) => {
     }
     const qs = params.toString();
     req.url = `/api/${subPath.replace(/^\/+/, '')}${qs ? `?${qs}` : ''}`;
+  } else if (req.path === '/api/index' || req.path === '/api/index.js') {
+    const origUrl =
+      (typeof req.headers['x-vercel-original-url'] === 'string' && req.headers['x-vercel-original-url']) ||
+      (typeof req.headers['x-invoke-path'] === 'string' && req.headers['x-invoke-path']) ||
+      '';
+    if (origUrl.startsWith('/api/') && origUrl !== '/api/index' && origUrl !== '/api/index.js') {
+      req.url = origUrl;
+    }
   }
   next();
 });
@@ -1495,6 +1503,11 @@ app.get('/api/admin/export/:type', (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/csv');
   res.setHeader('Content-Disposition', 'attachment; filename=kindred_transactions.csv');
   return res.send(csv);
+});
+
+// Ensure unmatched /api/* routes always return structured JSON
+app.use('/api', (req: Request, res: Response) => {
+  return res.status(404).json({ error: `Endpoint not found: ${req.method} ${req.path}` });
 });
 
 // ==========================================
