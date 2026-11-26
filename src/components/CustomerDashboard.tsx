@@ -17,6 +17,7 @@ import {
 import { Booking, CaregiverProfile, Review } from '../types/index.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useCurrency } from '../context/CurrencyContext.tsx';
+import { safeParseJson, getAuthHeaders } from '../lib/safeJson.ts';
 
 interface CustomerDashboardProps {
   onOpenChatWithCaregiver: (caregiverUserId: string, caregiverName: string) => void;
@@ -49,14 +50,14 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
     if (!user) return;
     try {
       setIsLoading(true);
-      const res = await fetch(`/api/bookings?userId=${user.id}&role=customer`);
-      const data = await res.json();
+      const res = await fetch(`/api/bookings?userId=${user.id}&role=customer`, { headers: getAuthHeaders() });
+      const data = await safeParseJson<any>(res);
       if (data.success) {
         setBookings(data.bookings);
       }
 
       const revRes = await fetch('/api/reviews');
-      const revData = await revRes.json();
+      const revData = await safeParseJson<any>(revRes);
       if (revData.success) {
         setReviews(revData.reviews);
       }
@@ -84,13 +85,13 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
     try {
       const res = await fetch(`/api/bookings/${cancellingBooking.id}/status`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           status: 'cancelled',
           cancellationReason: cancellationReason.trim() || 'Cancelled by customer'
         })
       });
-      const data = await res.json();
+      const data = await safeParseJson<any>(res);
       if (data.success) {
         setCancellingBooking(null);
         setCancellationReason('');

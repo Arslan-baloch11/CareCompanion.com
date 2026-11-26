@@ -16,12 +16,157 @@ const isProduction = process.env.NODE_ENV === 'production';
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Restore original /api/* path when invoked through Vercel rewrite rules
+app.use((req, _res, next) => {
+  const rawVercelPath = req.query.__vercel_path;
+  if (rawVercelPath) {
+    const subPath = Array.isArray(rawVercelPath)
+      ? rawVercelPath.join('/')
+      : String(rawVercelPath);
+    const params = new URLSearchParams();
+    for (const [key, val] of Object.entries(req.query)) {
+      if (key === '__vercel_path' || val === undefined) continue;
+      if (Array.isArray(val)) {
+        val.forEach((v) => params.append(key, String(v)));
+      } else {
+        params.append(key, String(val));
+      }
+    }
+    const qs = params.toString();
+    req.url = `/api/${subPath.replace(/^\/+/, '')}${qs ? `?${qs}` : ''}`;
+  }
+  next();
+});
+
 // Request logging middleware
 app.use((req, res, next) => {
   if (req.path.startsWith('/api')) {
     console.log(`[API] ${req.method} ${req.path}`);
   }
   next();
+});
+
+app.get('/api/health', (_req: Request, res: Response) => {
+  return res.json({ ok: true, status: 'healthy', timestamp: new Date().toISOString() });
+});
+
+const AUTH_TOKEN_SECRET = process.env.JWT_SECRET || 'kindred-care-session-signing-key-2026';
+
+function issueAuthToken(user: Omit<User, 'passwordHash'>): string {
+  const payload = {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    phone: user.phone || '',
+    country: user.country || 'United States',
+    currency: user.currency || 'USD',
+    avatarUrl: user.avatarUrl || '',
+    isEmailVerified: Boolean(user.isEmailVerified),
+    status: user.status || 'active',
+    createdAt: user.createdAt,
+    exp: Date.now() + 30 * 24 * 60 * 60 * 1000
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', AUTH_TOKEN_SECRET).update(encoded).digest('base64url');
+  return `knd.${encoded}.${sig}`;
+}
+
+function verifyAuthToken(token: string): (User & { exp: number }) | null {
+  if (!token || !token.startsWith('knd.')) return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [, encoded, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', AUTH_TOKEN_SECRET).update(encoded).digest('base64url');
+  if (sig.length !== expectedSig.length) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    if (!parsed?.id || !parsed?.email || (parsed.exp && Date.now() > parsed.exp)) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function ensureUserHydratedFromToken(token?: string | null): User | null {
+  if (!token) return null;
+  const payload = verifyAuthToken(token);
+  if (!payload) return null;
+
+  let userRecord = db.findUserById(payload.id) || db.findUserByEmail(payload.email);
+  if (!userRecord) {
+    userRecord = db.createUser({
+      id: payload.id,
+      name: payload.name,
+      email: String(payload.email).toLowerCase(),
+      role: payload.role || 'customer',
+      phone: payload.phone || '',
+      country: payload.country || 'United States',
+      currency: payload.currency || 'USD',
+      avatarUrl: payload.avatarUrl || undefined,
+      isEmailVerified: true,
+      status: payload.status || 'active',
+      createdAt: payload.createdAt || new Date().toISOString(),
+      passwordHash: hashPassword(crypto.randomBytes(24).toString('hex'))
+    });
+
+    if (userRecord.role === 'caregiver' && !db.findCaregiverByUserId(userRecord.id)) {
+      db.createCaregiver({
+        id: `cg_${userRecord.id}`,
+        userId: userRecord.id,
+        name: userRecord.name,
+        email: userRecord.email,
+        avatarUrl: userRecord.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=256',
+        tagline: 'Professional Homecare & Companionship Specialist',
+        bio: 'Compassionate caregiver dedicated to providing joyful, reliable non-medical support and companionship for seniors and families.',
+        yearsExperience: 2,
+        hourlyRate: 25,
+        city: 'Local Area',
+        country: userRecord.country || 'United States',
+        serviceRadiusKm: 20,
+        languages: ['English'],
+        services: ['companionship', 'daily_living_assistance'],
+        identityVerified: false,
+        qualificationVerified: false,
+        backgroundCheckPassed: false,
+        verificationStatus: 'pending',
+        availableDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+        rating: 0,
+        reviewCount: 0,
+        completedBookingsCount: 0,
+        documents: []
+      });
+    }
+  }
+  const { passwordHash, ...safeUser } = userRecord as any;
+  return safeUser;
+}
+
+// Automatically hydrate user state from signed Bearer token on serverless cold starts
+app.use('/api', (req, _res, next) => {
+  const authHeader = req.headers.authorization;
+  const bearer = typeof authHeader === 'string' && authHeader.startsWith('Bearer ')
+    ? authHeader.slice(7).trim()
+    : undefined;
+  if (bearer) {
+    ensureUserHydratedFromToken(bearer);
+  }
+  next();
+});
+
+app.get('/api/auth/session', (req: Request, res: Response) => {
+  const authHeader = req.headers.authorization;
+  const bearer = typeof authHeader === 'string' && authHeader.startsWith('Bearer ')
+    ? authHeader.slice(7).trim()
+    : undefined;
+  const user = ensureUserHydratedFromToken(bearer);
+  if (!user) {
+    return res.status(401).json({ error: 'Session expired or invalid.' });
+  }
+  return res.json({ success: true, user });
 });
 
 // ==========================================
@@ -42,8 +187,8 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Please enter a valid email address.' });
     }
 
-    if (password.length < 8) {
-      return res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+    if (password.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters long.' });
     }
 
     const validRoles: UserRole[] = ['customer', 'caregiver'];
@@ -105,7 +250,7 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
     return res.status(201).json({
       success: true,
       user: safeUser,
-      token: `knd_token_${Buffer.from(userRecord.id + ':' + Date.now()).toString('base64')}`,
+      token: issueAuthToken(safeUser),
       message: 'Account created and signed in.'
     });
   } catch (error: any) {
@@ -142,7 +287,7 @@ app.post('/api/auth/verify-otp', async (req: Request, res: Response) => {
       success: true,
       message: 'Email successfully verified.',
       user: safeUser,
-      token: `knd_token_${Buffer.from(user.id + ':' + Date.now()).toString('base64')}`
+      token: issueAuthToken(safeUser)
     });
   } catch (error: any) {
     return res.status(400).json({ error: error.message || 'Invalid or expired verification code.' });
@@ -198,7 +343,10 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
 
     const user = db.findUserByEmail(email);
     if (!user) {
-      return res.status(401).json({ error: 'Invalid email or password.' });
+      return res.status(404).json({
+        error: 'No account found with this email.',
+        code: 'USER_NOT_FOUND'
+      });
     }
 
     if (user.status === 'suspended') {
@@ -207,7 +355,7 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
 
     const isValid = verifyPassword(password, user.passwordHash);
     if (!isValid) {
-      return res.status(401).json({ error: 'Invalid email or password.' });
+      return res.status(401).json({ error: 'Incorrect password. Please check your password and try again.' });
     }
 
     if (!user.isEmailVerified) {
@@ -219,7 +367,7 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     return res.json({
       success: true,
       user: safeUser,
-      token: `knd_token_${Buffer.from(user.id + ':' + Date.now()).toString('base64')}`
+      token: issueAuthToken(safeUser)
     });
   } catch (error: any) {
     return res.status(500).json({ error: error.message });
@@ -234,8 +382,13 @@ app.post('/api/auth/google', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Google verification token is required.' });
     }
 
+    const firebaseApiKey =
+      process.env.FIREBASE_API_KEY ||
+      process.env.VITE_FIREBASE_API_KEY ||
+      firebaseConfig.apiKey;
+
     const verifyRes = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseConfig.apiKey)}`,
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -313,7 +466,7 @@ app.post('/api/auth/google', async (req: Request, res: Response) => {
     return res.json({
       success: true,
       user: safeUser,
-      token: `knd_token_${Buffer.from(userRecord.id + ':' + Date.now()).toString('base64')}`
+      token: issueAuthToken(safeUser)
     });
   } catch (error: any) {
     return res.status(500).json({ error: error.message || 'Google authentication failed.' });
@@ -409,7 +562,7 @@ app.post('/api/auth/switch-demo-user', (req: Request, res: Response) => {
   return res.json({
     success: true,
     user: safeUser,
-    token: `knd_token_${Buffer.from(targetUser.id + ':' + Date.now()).toString('base64')}`
+    token: issueAuthToken(safeUser)
   });
 });
 
@@ -1350,7 +1503,8 @@ app.get('/api/admin/export/:type', (req: Request, res: Response) => {
 
 async function startServer() {
   if (!isProduction) {
-    const { createServer: createViteServer } = await import('vite');
+    const vitePkg = 'vite';
+    const { createServer: createViteServer } = await import(vitePkg);
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa'
@@ -1370,4 +1524,8 @@ async function startServer() {
   });
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;

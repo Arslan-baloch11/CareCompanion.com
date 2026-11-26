@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Send, User, Clock, CheckCheck, MessageSquare } from 'lucide-react';
 import { Message } from '../types/index.ts';
 import { useAuth } from '../context/AuthContext.tsx';
+import { safeParseJson, getAuthHeaders } from '../lib/safeJson.ts';
 
 interface ChatDrawerProps {
   isOpen: boolean;
@@ -25,8 +26,10 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   const fetchMessages = async () => {
     if (!user || !targetUserId) return;
     try {
-      const res = await fetch(`/api/messages/thread?userId1=${user.id}&userId2=${targetUserId}`);
-      const data = await res.json();
+      const res = await fetch(`/api/messages/thread?userId1=${user.id}&userId2=${targetUserId}`, {
+        headers: getAuthHeaders()
+      });
+      const data = await safeParseJson<any>(res);
       if (data.success) {
         setMessages(data.messages);
       }
@@ -60,14 +63,14 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     try {
       const res = await fetch('/api/messages', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           senderId: user.id,
           recipientId: targetUserId,
           text: textToSend
         })
       });
-      const data = await res.json();
+      const data = await safeParseJson<any>(res);
       if (data.success) {
         setMessages((prev) => [...prev, data.message]);
       }

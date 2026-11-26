@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { X, Mail, Lock, User as UserIcon, Phone, ShieldCheck, ArrowRight, RefreshCw, Key, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { UserRole } from '../types/index.ts';
+import { safeParseJson } from '../lib/safeJson.ts';
+import { checkGoogleAuthAvailable } from '../lib/googleAuth.ts';
 
 export const AuthModal: React.FC = () => {
   const { 
@@ -26,6 +28,8 @@ export const AuthModal: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [offerQuickCreate, setOfferQuickCreate] = useState(false);
+  const [isGoogleAvailable, setIsGoogleAvailable] = useState(false);
 
   // 6-digit OTP Inputs
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
@@ -40,7 +44,14 @@ export const AuthModal: React.FC = () => {
   useEffect(() => {
     setErrorMessage(null);
     setSuccessMessage(null);
+    setOfferQuickCreate(false);
   }, [authModalMode, isAuthModalOpen]);
+
+  useEffect(() => {
+    if (isAuthModalOpen) {
+      checkGoogleAuthAvailable().then(setIsGoogleAvailable);
+    }
+  }, [isAuthModalOpen]);
 
   useEffect(() => {
     let timer: any;
@@ -56,7 +67,7 @@ export const AuthModal: React.FC = () => {
   useEffect(() => {
     if (authModalMode === 'otp' && pendingVerificationEmail) {
       fetch(`/api/admin/outbox-inspect?email=${encodeURIComponent(pendingVerificationEmail)}`)
-        .then(res => res.json())
+        .then(res => safeParseJson<any>(res))
         .then(data => {
           if (data.success && data.codeSnippet) {
             setOutboxCode(data.codeSnippet);
@@ -120,11 +131,55 @@ export const AuthModal: React.FC = () => {
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    setOfferQuickCreate(false);
     setIsSubmitting(true);
     const result = await login(email, password);
     setIsSubmitting(false);
     if (!result.success && !result.unverified) {
+      if (result.code === 'USER_NOT_FOUND') {
+        setOfferQuickCreate(true);
+      }
       setErrorMessage(result.error || 'Invalid email or password.');
+    }
+  };
+
+  const handleQuickCreateAndSignIn = async () => {
+    setErrorMessage(null);
+    if (!password || password.length < 6) {
+      setErrorMessage('Please enter a password of at least 6 characters to create your account.');
+      return;
+    }
+    setIsSubmitting(true);
+    const inferredName =
+      name.trim() ||
+      email
+        .split('@')[0]
+        .replace(/[._-]+/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase()) ||
+      'KindredCare Member';
+    const result = await register({
+      name: inferredName,
+      email,
+      password,
+      role,
+      phone
+    });
+    setIsSubmitting(false);
+    if (!result.success) {
+      setErrorMessage(result.error || 'Account creation failed.');
+    }
+  };
+
+  const handleDemoQuickLogin = async (demoEmail: string, demoPassword: string) => {
+    setEmail(demoEmail);
+    setPassword(demoPassword);
+    setErrorMessage(null);
+    setOfferQuickCreate(false);
+    setIsSubmitting(true);
+    const result = await login(demoEmail, demoPassword);
+    setIsSubmitting(false);
+    if (!result.success && !result.unverified) {
+      setErrorMessage(result.error || 'Demo sign-in failed.');
     }
   };
 
@@ -183,7 +238,7 @@ export const AuthModal: React.FC = () => {
 
       // Refresh inspector
       fetch(`/api/admin/outbox-inspect?email=${encodeURIComponent(pendingVerificationEmail)}`)
-        .then(r => r.json())
+        .then(r => safeParseJson<any>(r))
         .then(data => {
           if (data.success && data.codeSnippet) setOutboxCode(data.codeSnippet);
         });
@@ -213,9 +268,30 @@ export const AuthModal: React.FC = () => {
           
           {/* Error Notice */}
           {errorMessage && (
-            <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg flex items-center gap-2 text-xs">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{errorMessage}</span>
+            <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs space-y-2">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{errorMessage}</span>
+              </div>
+              {offerQuickCreate && (
+                <div className="pt-1 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={handleQuickCreateAndSignIn}
+                    className="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-md transition-colors disabled:opacity-60"
+                  >
+                    {isSubmitting ? 'Creating...' : 'Create Account & Sign In Now'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal('register')}
+                    className="px-2.5 py-1.5 text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 font-medium rounded-md transition-colors"
+                  >
+                    Fill Full Profile
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -398,13 +474,13 @@ export const AuthModal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Password (min 8 characters)</label>
+                <label className="block font-semibold text-slate-700 mb-1">Password (min 6 characters)</label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                   <input
                     type="password"
                     required
-                    minLength={8}
+                    minLength={6}
                     placeholder="••••••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -421,26 +497,30 @@ export const AuthModal: React.FC = () => {
                 {isSubmitting ? 'Creating Account...' : 'Create Account & Sign In'}
               </button>
 
-              <div className="relative flex items-center py-1">
-                <div className="grow border-t border-slate-200" />
-                <span className="shrink-0 mx-3 text-[11px] text-slate-400 uppercase tracking-wider">or</span>
-                <div className="grow border-t border-slate-200" />
-              </div>
+              {isGoogleAvailable && (
+                <>
+                  <div className="relative flex items-center py-1">
+                    <div className="grow border-t border-slate-200" />
+                    <span className="shrink-0 mx-3 text-[11px] text-slate-400 uppercase tracking-wider">or</span>
+                    <div className="grow border-t border-slate-200" />
+                  </div>
 
-              <button
-                type="button"
-                onClick={handleGoogleAuth}
-                disabled={isSubmitting}
-                className="w-full py-2.5 px-4 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors shadow-xs flex items-center justify-center gap-2.5 disabled:opacity-60"
-              >
-                <svg className="w-4 h-4 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
-                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-                  <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-                  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-                </svg>
-                <span>Continue with Google</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={handleGoogleAuth}
+                    disabled={isSubmitting}
+                    className="w-full py-2.5 px-4 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors shadow-xs flex items-center justify-center gap-2.5 disabled:opacity-60"
+                  >
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
+                      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+                    </svg>
+                    <span>Continue with Google</span>
+                  </button>
+                </>
+              )}
 
               <div className="text-center text-xs text-slate-500 pt-2">
                 Already have an account?{' '}
@@ -466,36 +546,30 @@ export const AuthModal: React.FC = () => {
               {/* Demo Account Quick Switch Buttons for Reviewer */}
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
                 <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                  Quick Demo Accounts
+                  One-Tap Demo Accounts
                 </span>
                 <div className="grid grid-cols-3 gap-1.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      setEmail('claire.family@kindredcare.org');
-                      setPassword('FamilyCare2026!');
-                    }}
-                    className="p-1.5 text-[11px] font-medium bg-white border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700 truncate"
+                    disabled={isSubmitting}
+                    onClick={() => handleDemoQuickLogin('claire.family@kindredcare.org', 'FamilyCare2026!')}
+                    className="p-1.5 text-[11px] font-medium bg-white border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700 truncate disabled:opacity-60"
                   >
                     Customer
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setEmail('sarah.mitchell@kindredcare.org');
-                      setPassword('CareGiver2026!');
-                    }}
-                    className="p-1.5 text-[11px] font-medium bg-white border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700 truncate"
+                    disabled={isSubmitting}
+                    onClick={() => handleDemoQuickLogin('sarah.mitchell@kindredcare.org', 'CareGiver2026!')}
+                    className="p-1.5 text-[11px] font-medium bg-white border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700 truncate disabled:opacity-60"
                   >
                     Caregiver
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setEmail('admin@kindredcare.org');
-                      setPassword('KindredCare2026!');
-                    }}
-                    className="p-1.5 text-[11px] font-medium bg-amber-50 border border-amber-200 rounded-md hover:bg-amber-100 text-amber-800 truncate"
+                    disabled={isSubmitting}
+                    onClick={() => handleDemoQuickLogin('admin@kindredcare.org', 'KindredCare2026!')}
+                    className="p-1.5 text-[11px] font-medium bg-amber-50 border border-amber-200 rounded-md hover:bg-amber-100 text-amber-800 truncate disabled:opacity-60"
                   >
                     Admin
                   </button>
@@ -542,26 +616,30 @@ export const AuthModal: React.FC = () => {
                 {isSubmitting ? 'Signing in...' : 'Sign In'}
               </button>
 
-              <div className="relative flex items-center py-1">
-                <div className="grow border-t border-slate-200" />
-                <span className="shrink-0 mx-3 text-[11px] text-slate-400 uppercase tracking-wider">or</span>
-                <div className="grow border-t border-slate-200" />
-              </div>
+              {isGoogleAvailable && (
+                <>
+                  <div className="relative flex items-center py-1">
+                    <div className="grow border-t border-slate-200" />
+                    <span className="shrink-0 mx-3 text-[11px] text-slate-400 uppercase tracking-wider">or</span>
+                    <div className="grow border-t border-slate-200" />
+                  </div>
 
-              <button
-                type="button"
-                onClick={handleGoogleAuth}
-                disabled={isSubmitting}
-                className="w-full py-2.5 px-4 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors shadow-xs flex items-center justify-center gap-2.5 disabled:opacity-60"
-              >
-                <svg className="w-4 h-4 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
-                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-                  <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-                  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-                </svg>
-                <span>Sign in with Google</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={handleGoogleAuth}
+                    disabled={isSubmitting}
+                    className="w-full py-2.5 px-4 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors shadow-xs flex items-center justify-center gap-2.5 disabled:opacity-60"
+                  >
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
+                      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+                    </svg>
+                    <span>Sign in with Google</span>
+                  </button>
+                </>
+              )}
 
               <div className="text-center text-xs text-slate-500 pt-2">
                 Don't have an account yet?{' '}

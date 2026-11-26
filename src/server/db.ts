@@ -59,7 +59,9 @@ interface DatabaseSchema {
   settings: SystemSettings;
 }
 
-const DB_FILE_PATH = path.resolve(process.cwd(), 'local-data-store.json');
+const DB_FILE_PATH = process.env.VERCEL
+  ? path.join('/tmp', 'local-data-store.json')
+  : path.resolve(process.cwd(), 'local-data-store.json');
 
 const INITIAL_SETTINGS: SystemSettings = {
   defaultCurrency: 'USD',
@@ -112,7 +114,7 @@ const SEED_USERS: (User & { passwordHash: string })[] = [
     phone: '+1 (555) 782-1144',
     country: 'United States',
     currency: 'USD',
-    avatarUrl: '/src/assets/images/caregiver_sarah_avatar_1792563356382.jpg',
+    avatarUrl: '/images/caregiver_sarah_avatar_1792563356382.jpg',
     isEmailVerified: true,
     status: 'active',
     createdAt: new Date(Date.now() - 45 * 86400000).toISOString(),
@@ -126,7 +128,7 @@ const SEED_USERS: (User & { passwordHash: string })[] = [
     phone: '+1 (555) 332-9011',
     country: 'United States',
     currency: 'USD',
-    avatarUrl: '/src/assets/images/caregiver_david_avatar_1792563356698.jpg',
+    avatarUrl: '/images/caregiver_david_avatar_1792563356698.jpg',
     isEmailVerified: true,
     status: 'active',
     createdAt: new Date(Date.now() - 35 * 86400000).toISOString(),
@@ -140,7 +142,7 @@ const SEED_USERS: (User & { passwordHash: string })[] = [
     phone: '+1 (555) 890-3412',
     country: 'United States',
     currency: 'USD',
-    avatarUrl: '/src/assets/images/caregiver_elena_avatar_1792563356911.jpg',
+    avatarUrl: '/images/caregiver_elena_avatar_1792563356911.jpg',
     isEmailVerified: true,
     status: 'active',
     createdAt: new Date(Date.now() - 25 * 86400000).toISOString(),
@@ -168,7 +170,7 @@ const SEED_CAREGIVERS: CaregiverProfile[] = [
     userId: 'user_care_sarah',
     name: 'Sarah Mitchell, RN',
     email: 'sarah.mitchell@kindredcare.org',
-    avatarUrl: '/src/assets/images/caregiver_sarah_avatar_1792563356382.jpg',
+    avatarUrl: '/images/caregiver_sarah_avatar_1792563356382.jpg',
     tagline: 'Certified Geriatric Nurse & Dedicated Senior Companion',
     bio: 'With over 8 years in elderly care and post-operative recovery, I specialize in providing dignified, joyful non-medical companionship, medication reminders, meal preparation, and cognitive stimulation for seniors living independently.',
     yearsExperience: 8,
@@ -231,7 +233,7 @@ const SEED_CAREGIVERS: CaregiverProfile[] = [
     userId: 'user_care_david',
     name: 'David Morrison',
     email: 'david.morrison@kindredcare.org',
-    avatarUrl: '/src/assets/images/caregiver_david_avatar_1792563356698.jpg',
+    avatarUrl: '/images/caregiver_david_avatar_1792563356698.jpg',
     tagline: 'Compassionate Elder Companion & Dementia Support Partner',
     bio: 'Patient and attentive companion focused on daily walks, stimulating conversations, arts, transport to medical appointments, and gentle assistance. Certified in Alzheimer and memory care non-medical engagement.',
     yearsExperience: 6,
@@ -290,7 +292,7 @@ const SEED_CAREGIVERS: CaregiverProfile[] = [
     userId: 'user_care_elena',
     name: 'Elena Vance',
     email: 'elena.vance@kindredcare.org',
-    avatarUrl: '/src/assets/images/caregiver_elena_avatar_1792563356911.jpg',
+    avatarUrl: '/images/caregiver_elena_avatar_1792563356911.jpg',
     tagline: 'Experienced Family Caregiver & Nutrition Specialist',
     bio: 'Dedicated homecare companion with a passion for wholesome home-cooked meals, physical mobility support, reading companionship, and social interaction for seniors maintaining active lives at home.',
     yearsExperience: 10,
@@ -565,7 +567,21 @@ class DatabaseManager {
             (parsed.bookings || []).some((b: Booking) => legacyBookingIds.has(b.id)) ||
             (parsed.transactions || []).some((t: Transaction) => legacyTxIds.has(t.id));
 
-          if (hadLegacy) {
+          let migratedImages = false;
+          for (const u of parsed.users || []) {
+            if (typeof u.avatarUrl === 'string' && u.avatarUrl.startsWith('/src/assets/images/')) {
+              u.avatarUrl = u.avatarUrl.replace('/src/assets/images/', '/images/');
+              migratedImages = true;
+            }
+          }
+          for (const c of parsed.caregivers || []) {
+            if (typeof c.avatarUrl === 'string' && c.avatarUrl.startsWith('/src/assets/images/')) {
+              c.avatarUrl = c.avatarUrl.replace('/src/assets/images/', '/images/');
+              migratedImages = true;
+            }
+          }
+
+          if (hadLegacy || migratedImages) {
             parsed.bookings = (parsed.bookings || []).filter((b: Booking) => !legacyBookingIds.has(b.id));
             parsed.transactions = (parsed.transactions || []).filter((t: Transaction) => !legacyTxIds.has(t.id));
             this.saveDataDirect(parsed);

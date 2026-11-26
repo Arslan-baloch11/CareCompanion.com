@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { CaregiverProfile, Dispute, EmailLog, AuditLog, User, SystemSettings } from '../types/index.ts';
 import { useCurrency } from '../context/CurrencyContext.tsx';
+import { safeParseJson } from '../lib/safeJson.ts';
 
 export const AdminDashboard: React.FC = () => {
   const { formatPrice } = useCurrency();
@@ -71,14 +72,14 @@ export const AdminDashboard: React.FC = () => {
       ]);
 
       const [mData, qData, uData, eData, aData, dData, sData, tData] = await Promise.all([
-        mRes.json(),
-        qRes.json(),
-        uRes.json(),
-        eRes.json(),
-        aRes.json(),
-        dRes.json(),
-        sRes.json(),
-        tRes.json()
+        safeParseJson<any>(mRes),
+        safeParseJson<any>(qRes),
+        safeParseJson<any>(uRes),
+        safeParseJson<any>(eRes),
+        safeParseJson<any>(aRes),
+        safeParseJson<any>(dRes),
+        safeParseJson<any>(sRes),
+        safeParseJson<any>(tRes)
       ]);
 
       if (mData.success) setMetrics(mData.metrics);
@@ -113,7 +114,7 @@ export const AdminDashboard: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ caregiverId, badgeType, decision, documentId })
       });
-      const data = await res.json();
+      const data = await safeParseJson<any>(res);
       if (data.success) {
         fetchAdminData();
       }
@@ -130,7 +131,7 @@ export const AdminDashboard: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: nextStatus })
       });
-      const data = await res.json();
+      const data = await safeParseJson<any>(res);
       if (data.success) {
         fetchAdminData();
       }
@@ -155,7 +156,7 @@ export const AdminDashboard: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ resolutionNotes: resolutionNotesInput.trim() })
       });
-      const data = await res.json();
+      const data = await safeParseJson<any>(res);
       if (data.success) {
         setResolvingDispute(null);
         setResolutionNotesInput('');
@@ -173,7 +174,7 @@ export const AdminDashboard: React.FC = () => {
     if (!inspectEmail) return;
     try {
       const res = await fetch(`/api/admin/outbox-inspect?email=${encodeURIComponent(inspectEmail)}`);
-      const data = await res.json();
+      const data = await safeParseJson<any>(res);
       setInspectedOTP(data);
     } catch (err) {
       console.error(err);
@@ -194,7 +195,7 @@ export const AdminDashboard: React.FC = () => {
           smtpPass: smtpPass.trim() ? smtpPass : undefined
         })
       });
-      const data = await res.json();
+      const data = await safeParseJson<any>(res);
       setSmtpTestResult(data);
       fetchAdminData();
     } catch (err: any) {
@@ -214,7 +215,7 @@ export const AdminDashboard: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ smtpUser, smtpPass })
       });
-      const data = await res.json();
+      const data = await safeParseJson<any>(res);
       if (data.testResult) {
         setSmtpTestResult(data.testResult);
       } else {

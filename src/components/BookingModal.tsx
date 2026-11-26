@@ -3,6 +3,7 @@ import { X, Calendar, Clock, MapPin, User, AlertCircle, Sparkles, Check, Chevron
 import { CaregiverProfile, ServiceType } from '../types/index.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useCurrency } from '../context/CurrencyContext.tsx';
+import { safeParseJson, getAuthHeaders } from '../lib/safeJson.ts';
 
 interface BookingModalProps {
   caregiver: CaregiverProfile | null;
@@ -56,8 +57,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       setHasFreeTrialPerk(false);
       return;
     }
-    fetch(`/api/subscriptions/${user.id}`)
-      .then((res) => res.json())
+    fetch(`/api/subscriptions/${user.id}`, { headers: getAuthHeaders() })
+      .then((res) => safeParseJson<any>(res))
       .then((data) => {
         if (data.success && data.subscription && ['active', 'trialing'].includes(data.subscription.status)) {
           setHasFreeTrialPerk(true);

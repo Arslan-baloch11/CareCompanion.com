@@ -3,6 +3,7 @@ import { X, CreditCard, Lock, CheckCircle2, AlertCircle, FileText, Sparkles } fr
 import confetti from 'canvas-confetti';
 import { useCurrency } from '../context/CurrencyContext.tsx';
 import { Booking } from '../types/index.ts';
+import { safeParseJson, getAuthHeaders } from '../lib/safeJson.ts';
 
 interface PaymentModalProps {
   bookingDraft: any | null;
@@ -58,11 +59,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       // 1. Create booking on server first with conflict validation
       const bookingRes = await fetch('/api/bookings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(bookingDraft)
       });
 
-      const bookingData = await bookingRes.json();
+      const bookingData = await safeParseJson<any>(bookingRes);
       if (!bookingRes.ok) {
         throw new Error(bookingData.error || 'Booking creation failed.');
       }
@@ -72,7 +73,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       // 2. Process payment checkout
       const payRes = await fetch('/api/payments/checkout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           bookingId: createdBooking.id,
           cardNumber: rawCardNumber,
@@ -82,7 +83,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         })
       });
 
-      const payData = await payRes.json();
+      const payData = await safeParseJson<any>(payRes);
       if (!payRes.ok) {
         throw new Error(payData.error || 'Payment gateway validation error.');
       }

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Star, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Booking } from '../types/index.ts';
 import { useAuth } from '../context/AuthContext.tsx';
+import { safeParseJson } from '../lib/safeJson.ts';
 
 interface ReviewModalProps {
   booking: Booking | null;
@@ -48,7 +49,7 @@ export const ReviewModal: React.FC<ReviewModalProps> = ({
         })
       });
 
-      const data = await res.json();
+      const data = await safeParseJson<any>(res);
       if (!res.ok) {
         throw new Error(data.error || 'Review submission failed.');
       }

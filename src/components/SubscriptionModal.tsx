@@ -3,6 +3,7 @@ import { X, Sparkles, Check, ShieldCheck, HeartHandshake, AlertCircle } from 'lu
 import { useAuth } from '../context/AuthContext.tsx';
 import { useCurrency } from '../context/CurrencyContext.tsx';
 import { Subscription } from '../types/index.ts';
+import { safeParseJson, getAuthHeaders } from '../lib/safeJson.ts';
 
 interface SubscriptionModalProps {
   isOpen: boolean;
@@ -20,8 +21,8 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
   const fetchSub = async () => {
     if (!user) return;
     try {
-      const res = await fetch(`/api/subscriptions/${user.id}`);
-      const data = await res.json();
+      const res = await fetch(`/api/subscriptions/${user.id}`, { headers: getAuthHeaders() });
+      const data = await safeParseJson<any>(res);
       if (data.success) {
         setCurrentSub(data.subscription);
       }
@@ -49,10 +50,10 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
     try {
       const res = await fetch('/api/subscriptions/subscribe', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ userId: user.id })
       });
-      const data = await res.json();
+      const data = await safeParseJson<any>(res);
       if (data.success) {
         setCurrentSub(data.subscription);
         setSuccessMessage('Your 30-Day Free Family Trial has been activated!');
@@ -70,10 +71,10 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
     try {
       const res = await fetch('/api/subscriptions/cancel', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ userId: user.id })
       });
-      const data = await res.json();
+      const data = await safeParseJson<any>(res);
       if (data.success) {
         setCurrentSub(data.subscription);
         setSuccessMessage('Subscription has been cancelled.');

@@ -19,6 +19,7 @@ import { SafetyStandardsModal } from './components/SafetyStandardsModal.tsx';
 import { SubscriptionModal } from './components/SubscriptionModal.tsx';
 import { Footer } from './components/Footer.tsx';
 import { Booking, CaregiverProfile, Review, ServiceType } from './types/index.ts';
+import { safeParseJson } from './lib/safeJson.ts';
 import { ShieldCheck, Heart, Sparkles, CheckCircle2, Star, Calendar, MessageSquare, ArrowRight } from 'lucide-react';
 
 function AppContent() {
@@ -64,7 +65,7 @@ function AppContent() {
         fetch('/api/caregivers'),
         fetch('/api/reviews')
       ]);
-      const [cgData, revData] = await Promise.all([cgRes.json(), revRes.json()]);
+      const [cgData, revData] = await Promise.all([safeParseJson<any>(cgRes), safeParseJson<any>(revRes)]);
 
       if (cgData.success) {
         setFeaturedCaregivers(cgData.caregivers);

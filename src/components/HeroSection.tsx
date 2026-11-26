@@ -142,7 +142,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onSearch, onOpenSafety
           <div className="lg:col-span-5 flex items-center">
             <div className="relative w-full rounded-2xl overflow-hidden border border-slate-200 shadow-md aspect-[4/3] lg:aspect-auto lg:h-full">
               <img
-                src="/src/assets/images/hero_kindred_care_1792563354839.jpg"
+                src="/images/hero_kindred_care_1792563354839.jpg"
                 alt="Compassionate caregiver having tea and joyful conversation with an elderly lady in a warm living room"
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"
