@@ -1,5 +1,5 @@
-import React from 'react';
-import { Star, ShieldCheck, Award, CheckCircle2, Heart, Clock, MapPin } from 'lucide-react';
+import React, { useState } from 'react';
+import { Star, ShieldCheck, Award, CheckCircle2, Heart, MapPin, MessageSquare } from 'lucide-react';
 import { CaregiverProfile } from '../types/index.ts';
 import { useCurrency } from '../context/CurrencyContext.tsx';
 
@@ -7,6 +7,7 @@ interface CaregiverCardProps {
   caregiver: CaregiverProfile;
   onSelect: (caregiver: CaregiverProfile) => void;
   onBook: (caregiver: CaregiverProfile) => void;
+  onChat?: (caregiver: CaregiverProfile) => void;
   isFavorite?: boolean;
   onToggleFavorite?: (id: string) => void;
 }
@@ -15,10 +16,12 @@ export const CaregiverCard: React.FC<CaregiverCardProps> = ({
   caregiver,
   onSelect,
   onBook,
+  onChat,
   isFavorite = false,
   onToggleFavorite
 }) => {
   const { formatPrice } = useCurrency();
+  const [imgFailed, setImgFailed] = useState(false);
 
   const serviceLabels: Record<string, string> = {
     companionship: 'Companionship',
@@ -40,16 +43,19 @@ export const CaregiverCard: React.FC<CaregiverCardProps> = ({
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3.5">
             <div className="relative">
-              <img
-                src={caregiver.avatarUrl}
-                alt={caregiver.name}
-                className="w-14 h-14 rounded-xl object-cover border border-slate-200 shadow-xs"
-                referrerPolicy="no-referrer"
-                onError={(e) => {
-                  // Fallback avatar container
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
-              />
+              {!imgFailed && caregiver.avatarUrl ? (
+                <img
+                  src={caregiver.avatarUrl}
+                  alt={caregiver.name}
+                  className="w-14 h-14 rounded-xl object-cover border border-slate-200 shadow-xs"
+                  referrerPolicy="no-referrer"
+                  onError={() => setImgFailed(true)}
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-800 font-bold text-base">
+                  {caregiver.name.charAt(0)}
+                </div>
+              )}
               {caregiver.backgroundCheckPassed && (
                 <div 
                   className="absolute -bottom-1 -right-1 bg-emerald-600 text-white rounded-full p-0.5 border-2 border-white"
@@ -156,14 +162,27 @@ export const CaregiverCard: React.FC<CaregiverCardProps> = ({
           <div className="text-[10px] text-slate-400">Available: {caregiver.availableDays.slice(0, 3).join(', ')}</div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          {onChat && (
+            <button
+              type="button"
+              onClick={() => onChat(caregiver)}
+              className="p-2 text-slate-600 hover:text-teal-800 bg-slate-100 hover:bg-teal-50 rounded-lg transition-colors shrink-0"
+              title={`Message ${caregiver.name.split(' ')[0]}`}
+              aria-label={`Message ${caregiver.name}`}
+            >
+              <MessageSquare className="w-4 h-4" />
+            </button>
+          )}
           <button
+            type="button"
             onClick={() => onSelect(caregiver)}
             className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap"
           >
-            View Profile
+            Profile
           </button>
           <button
+            type="button"
             onClick={() => onBook(caregiver)}
             className="px-3.5 py-1.5 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors whitespace-nowrap shadow-xs"
           >

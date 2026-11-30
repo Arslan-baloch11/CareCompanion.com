@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Booking } from '../types/index.ts';
 import { useAuth } from '../context/AuthContext.tsx';
+import { getAuthHeaders, safeParseJson } from '../lib/safeJson.ts';
 
 interface DisputeModalProps {
   booking: Booking | null;
@@ -30,17 +31,16 @@ export const DisputeModal: React.FC<DisputeModalProps> = ({
 
     setIsSubmitting(true);
     try {
-      const res = await fetch('/api/admin/disputes', {
+      const res = await fetch('/api/disputes', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           bookingId: booking.id,
-          reportedByUserId: user.id,
           reason,
           description: description.trim()
         })
       });
-
+      await safeParseJson(res);
       if (res.ok) {
         setIsSuccess(true);
         setTimeout(() => {

@@ -1,8 +1,8 @@
-import express, { Request, Response } from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import dotenv from 'dotenv';
-import { db, hashPassword, verifyPassword } from './src/server/db.ts';
+import { db, hashPassword, verifyPassword, OWNER_ADMIN_EMAIL } from './src/server/db.ts';
 import { sendEmail, renderOTPEmail, renderBookingEmail, testSMTPConnection, getSMTPStatus, resetSMTPCache } from './src/server/email.ts';
 import { Booking, CaregiverProfile, Dispute, Message, Review, ServiceType, Subscription, Transaction, User, UserRole } from './src/types/index.ts';
 import firebaseConfig from './firebase-applet-config.json' with { type: 'json' };
@@ -127,7 +127,7 @@ function ensureUserHydratedFromToken(token?: string | null): User | null {
         userId: userRecord.id,
         name: userRecord.name,
         email: userRecord.email,
-        avatarUrl: userRecord.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=256',
+        avatarUrl: userRecord.avatarUrl || '/images/caregiver_hana_avatar_1796058210258.jpg',
         tagline: 'Professional Homecare & Companionship Specialist',
         bio: 'Compassionate caregiver dedicated to providing joyful, reliable non-medical support and companionship for seniors and families.',
         yearsExperience: 2,
@@ -153,12 +153,49 @@ function ensureUserHydratedFromToken(token?: string | null): User | null {
   return safeUser;
 }
 
+function extractRequestToken(req: Request): string | undefined {
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+    return authHeader.slice(7).trim();
+  }
+  if (typeof req.query.token === 'string' && req.query.token.trim()) {
+    return req.query.token.trim();
+  }
+  return undefined;
+}
+
+function getAuthenticatedUser(req: Request): User | null {
+  const token = extractRequestToken(req);
+  if (!token) return null;
+  const user = ensureUserHydratedFromToken(token);
+  if (!user || user.status === 'suspended') return null;
+  return user;
+}
+
+function requireAuth(req: Request, res: Response, next: NextFunction) {
+  const user = getAuthenticatedUser(req);
+  if (!user) {
+    return res.status(401).json({ error: 'Authentication required. Please sign in.' });
+  }
+  (req as any).authUser = user;
+  next();
+}
+
+function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  const user = getAuthenticatedUser(req);
+  if (!user) {
+    return res.status(401).json({ error: 'Owner authentication required to access Admin Panel.' });
+  }
+  if (user.role !== 'admin' || user.email.toLowerCase() !== OWNER_ADMIN_EMAIL) {
+    return res.status(403).json({ error: 'Forbidden: Only the platform owner can access the Admin Panel.' });
+  }
+  (req as any).authUser = user;
+  next();
+}
+
 // Automatically hydrate user state from signed Bearer token on serverless cold starts
 app.use('/api', (req, _res, next) => {
-  const authHeader = req.headers.authorization;
-  const bearer = typeof authHeader === 'string' && authHeader.startsWith('Bearer ')
-    ? authHeader.slice(7).trim()
-    : undefined;
+  const bearer = extractRequestToken(req);
   if (bearer) {
     ensureUserHydratedFromToken(bearer);
   }
@@ -166,11 +203,7 @@ app.use('/api', (req, _res, next) => {
 });
 
 app.get('/api/auth/session', (req: Request, res: Response) => {
-  const authHeader = req.headers.authorization;
-  const bearer = typeof authHeader === 'string' && authHeader.startsWith('Bearer ')
-    ? authHeader.slice(7).trim()
-    : undefined;
-  const user = ensureUserHydratedFromToken(bearer);
+  const user = getAuthenticatedUser(req);
   if (!user) {
     return res.status(401).json({ error: 'Session expired or invalid.' });
   }
@@ -204,7 +237,12 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Role must be customer or caregiver.' });
     }
 
-    const existingUser = db.findUserByEmail(email);
+    const normalizedRegEmail = String(email).trim().toLowerCase();
+    if (normalizedRegEmail === OWNER_ADMIN_EMAIL) {
+      return res.status(403).json({ error: 'This owner email already has an administrator account. Please sign in.' });
+    }
+
+    const existingUser = db.findUserByEmail(normalizedRegEmail);
     if (existingUser) {
       return res.status(409).json({ error: 'An account with this email address already exists. Please log in.' });
     }
@@ -213,7 +251,7 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
     const userRecord = db.createUser({
       id: newUserId,
       name: String(name).trim(),
-      email: String(email).trim().toLowerCase(),
+      email: normalizedRegEmail,
       role,
       phone: phone || '',
       country: country || 'United States',
@@ -231,8 +269,8 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
         id: cgId,
         userId: newUserId,
         name: String(name).trim(),
-        email: String(email).trim().toLowerCase(),
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=256',
+        email: normalizedRegEmail,
+        avatarUrl: '/images/caregiver_hana_avatar_1796058210258.jpg',
         tagline: 'Professional Homecare & Companionship Specialist',
         bio: 'Compassionate caregiver dedicated to providing joyful, reliable non-medical support and companionship for seniors and families.',
         yearsExperience: 2,
@@ -414,6 +452,7 @@ app.post('/api/auth/google', async (req: Request, res: Response) => {
     const displayName = String(googleAccount.displayName || normalizedEmail.split('@')[0]).trim();
     const photoUrl = googleAccount.photoUrl || undefined;
 
+    const isOwnerAdmin = normalizedEmail === OWNER_ADMIN_EMAIL;
     let userRecord = db.findUserByEmail(normalizedEmail);
     if (userRecord) {
       if (userRecord.status === 'suspended') {
@@ -421,14 +460,15 @@ app.post('/api/auth/google', async (req: Request, res: Response) => {
       }
       userRecord = db.updateUser(userRecord.id, {
         isEmailVerified: true,
+        role: isOwnerAdmin ? 'admin' : (userRecord.role === 'admin' ? 'customer' : userRecord.role),
         avatarUrl: userRecord.avatarUrl || photoUrl
       }) || userRecord;
     } else {
-      const assignedRole: UserRole = role === 'caregiver' ? 'caregiver' : 'customer';
-      const newUserId = `user_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+      const assignedRole: UserRole = isOwnerAdmin ? 'admin' : (role === 'caregiver' ? 'caregiver' : 'customer');
+      const newUserId = isOwnerAdmin ? 'user_admin_01' : `user_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
       userRecord = db.createUser({
         id: newUserId,
-        name: displayName,
+        name: isOwnerAdmin ? (displayName || 'Arslan Ahmad (Owner)') : displayName,
         email: normalizedEmail,
         role: assignedRole,
         phone: '',
@@ -447,7 +487,7 @@ app.post('/api/auth/google', async (req: Request, res: Response) => {
           userId: newUserId,
           name: displayName,
           email: normalizedEmail,
-          avatarUrl: photoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=256',
+          avatarUrl: photoUrl || '/images/caregiver_hana_avatar_1796058210258.jpg',
           tagline: 'Professional Homecare & Companionship Specialist',
           bio: 'Compassionate caregiver dedicated to providing joyful, reliable non-medical support and companionship for seniors and families.',
           yearsExperience: 2,
@@ -549,18 +589,17 @@ app.post('/api/auth/reset-password', (req: Request, res: Response) => {
   }
 });
 
-// Fast developer switch or Google simulation
+// Fast developer switch for public preview (Customer & Caregiver only — Admin is strictly owner-only)
 app.post('/api/auth/switch-demo-user', (req: Request, res: Response) => {
   const { role } = req.body;
-  let targetUser: User | undefined;
-
   if (role === 'admin') {
-    targetUser = db.findUserById('user_admin_01');
-  } else if (role === 'caregiver') {
-    targetUser = db.findUserById('user_care_sarah');
-  } else {
-    targetUser = db.findUserById('user_cust_claire');
+    return res.status(403).json({ error: 'Admin access is strictly restricted to the platform owner.' });
   }
+
+  const targetUser: User | undefined =
+    role === 'caregiver'
+      ? db.findUserById('user_care_sarah')
+      : db.findUserById('user_cust_claire');
 
   if (!targetUser) {
     return res.status(404).json({ error: 'Demo user not found.' });
@@ -794,7 +833,8 @@ app.post('/api/bookings', (req: Request, res: Response) => {
     // Check if customer has active subscription (0% platform fee)
     const subscription = db.findSubscriptionByUserId(customerId);
     const hasActiveSub = subscription && ['active', 'trialing'].includes(subscription.status);
-    const platformFee = hasActiveSub ? 0 : Number((subtotal * 0.15).toFixed(2));
+    const feeRate = (db.getSettings().platformFeePercent ?? 15) / 100;
+    const platformFee = hasActiveSub ? 0 : Number((subtotal * feeRate).toFixed(2));
     const caregiverPayout = Number((subtotal * 0.85).toFixed(2));
     const total = Number((subtotal + platformFee).toFixed(2));
 
@@ -1108,7 +1148,7 @@ app.get('/api/messages/conversations/:userId', (req: Request, res: Response) => 
           otherParticipantId: otherId,
           otherParticipantName: otherCaregiver ? otherCaregiver.name : (otherUser ? otherUser.name : 'KindredCare User'),
           otherParticipantRole: otherUser ? otherUser.role : 'caregiver',
-          otherParticipantAvatar: otherCaregiver?.avatarUrl || otherUser?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=256',
+          otherParticipantAvatar: otherCaregiver?.avatarUrl || otherUser?.avatarUrl || '/images/caregiver_hana_avatar_1796058210258.jpg',
           lastMessage: m.text,
           lastMessageTimestamp: m.timestamp,
           unreadCount: (existing?.unreadCount || 0) + (isUnread ? 1 : 0)
@@ -1172,11 +1212,50 @@ app.post('/api/messages', (req: Request, res: Response) => {
   return res.status(201).json({ success: true, message });
 });
 
-// ==========================================
-// ADMIN DASHBOARD & AUDIT CONTROL
-// ==========================================
+// Authenticated dispute submission for customers & caregivers
+app.post('/api/disputes', requireAuth, (req: Request, res: Response) => {
+  const authUser = (req as any).authUser as User;
+  const { bookingId, reason, description } = req.body;
+  const booking = db.findBookingById(bookingId);
 
-app.get('/api/admin/metrics', (req: Request, res: Response) => {
+  if (!booking) {
+    return res.status(404).json({ error: 'Booking not found.' });
+  }
+  if (!reason || !description || !String(description).trim()) {
+    return res.status(400).json({ error: 'Reason and description are required.' });
+  }
+
+  const reporter = db.findUserById(authUser.id) || authUser;
+  const againstUserId = reporter.role === 'customer'
+    ? (db.findCaregiverById(booking.caregiverId)?.userId || booking.caregiverId)
+    : booking.customerId;
+  const againstName = reporter.role === 'customer' ? booking.caregiverName : booking.customerName;
+
+  const dispute: Dispute = {
+    id: `disp_${Date.now()}`,
+    bookingId: booking.id,
+    bookingCode: booking.bookingCode,
+    reportedByUserId: reporter.id,
+    reporterRole: reporter.role,
+    reporterName: reporter.name,
+    againstUserId,
+    againstName,
+    reason,
+    description: String(description).trim(),
+    status: 'open',
+    createdAt: new Date().toISOString()
+  };
+
+  db.createDispute(dispute);
+  return res.status(201).json({ success: true, dispute });
+});
+
+// ==========================================
+// ADMIN DASHBOARD & AUDIT CONTROL (OWNER ONLY)
+// ==========================================
+app.use('/api/admin', requireAdmin);
+
+app.get('/api/admin/metrics', (_req: Request, res: Response) => {
   const users = db.getUsers();
   const caregivers = db.getCaregivers();
   const bookings = db.getBookings();
@@ -1216,13 +1295,56 @@ app.get('/api/admin/metrics', (req: Request, res: Response) => {
       transactionCount,
       activeBookingsCount,
       completedBookingsCount,
-      openDisputesCount
+      openDisputesCount,
+      totalBookingsCount: bookings.length
     }
   });
 });
 
+// Real bookings management for Owner Admin
+app.get('/api/admin/bookings', (_req: Request, res: Response) => {
+  return res.json({ success: true, bookings: db.getBookings() });
+});
+
+app.put('/api/admin/bookings/:id/status', (req: Request, res: Response) => {
+  const adminUser = (req as any).authUser as User;
+  const { status } = req.body;
+  const allowed = ['pending', 'accepted', 'in_progress', 'completed', 'cancelled'];
+  if (!allowed.includes(status)) {
+    return res.status(400).json({ error: 'Invalid booking status.' });
+  }
+
+  const booking = db.findBookingById(req.params.id);
+  if (!booking) {
+    return res.status(404).json({ error: 'Booking not found.' });
+  }
+
+  const updated = db.updateBooking(booking.id, { status });
+  if (status === 'completed' && booking.status !== 'completed') {
+    const cg = db.findCaregiverById(booking.caregiverId);
+    if (cg) {
+      db.updateCaregiver(cg.id, {
+        completedBookingsCount: cg.completedBookingsCount + 1
+      });
+    }
+  }
+
+  db.addAuditLog({
+    id: `audit_${Date.now()}`,
+    actorId: adminUser.id,
+    actorEmail: adminUser.email,
+    action: `BOOKING_STATUS_${String(status).toUpperCase()}`,
+    targetType: 'Booking',
+    targetId: booking.id,
+    timestamp: new Date().toISOString(),
+    details: `Owner updated booking ${booking.bookingCode} status to ${status}.`
+  });
+
+  return res.json({ success: true, booking: updated });
+});
+
 // Real transactions ledger for Admin
-app.get('/api/admin/transactions', (req: Request, res: Response) => {
+app.get('/api/admin/transactions', (_req: Request, res: Response) => {
   const transactions = db.getTransactions();
   const bookings = db.getBookings();
 
@@ -1242,7 +1364,7 @@ app.get('/api/admin/transactions', (req: Request, res: Response) => {
 });
 
 // Verification queue
-app.get('/api/admin/verification-queue', (req: Request, res: Response) => {
+app.get('/api/admin/verification-queue', (_req: Request, res: Response) => {
   const pending = db.getCaregivers().filter(c => 
     c.verificationStatus === 'pending' || 
     c.documents.some(d => d.status === 'pending')
@@ -1252,6 +1374,7 @@ app.get('/api/admin/verification-queue', (req: Request, res: Response) => {
 
 // Approve or reject document badge
 app.post('/api/admin/verify-caregiver', (req: Request, res: Response) => {
+  const adminUser = (req as any).authUser as User;
   const { 
     caregiverId, 
     documentId, 
@@ -1296,9 +1419,9 @@ app.post('/api/admin/verify-caregiver', (req: Request, res: Response) => {
 
   db.addAuditLog({
     id: `audit_${Date.now()}`,
-    actorId: 'user_admin_01',
-    actorEmail: 'admin@kindredcare.org',
-    action: `CAREGIVER_BADGE_${decision.toUpperCase()}`,
+    actorId: adminUser.id,
+    actorEmail: adminUser.email,
+    action: `CAREGIVER_BADGE_${String(decision).toUpperCase()}`,
     targetType: 'CaregiverProfile',
     targetId: caregiverId,
     timestamp: new Date().toISOString(),
@@ -1309,7 +1432,7 @@ app.post('/api/admin/verify-caregiver', (req: Request, res: Response) => {
 });
 
 // Manage users (suspend / activate)
-app.get('/api/admin/users', (req: Request, res: Response) => {
+app.get('/api/admin/users', (_req: Request, res: Response) => {
   const users = db.getUsers().map(u => {
     const { passwordHash, ...safe } = u;
     return safe;
@@ -1318,106 +1441,161 @@ app.get('/api/admin/users', (req: Request, res: Response) => {
 });
 
 app.put('/api/admin/users/:id/status', (req: Request, res: Response) => {
+  const adminUser = (req as any).authUser as User;
   const { status } = req.body;
   if (!['active', 'suspended'].includes(status)) {
     return res.status(400).json({ error: 'Status must be active or suspended.' });
   }
 
-  const updated = db.updateUser(req.params.id, { status });
-  if (!updated) {
+  const targetUser = db.findUserById(req.params.id);
+  if (!targetUser) {
     return res.status(404).json({ error: 'User not found.' });
   }
+  if (targetUser.role === 'admin') {
+    return res.status(400).json({ error: 'Owner administrator account cannot be suspended.' });
+  }
+
+  const updated = db.updateUser(req.params.id, { status });
 
   db.addAuditLog({
     id: `audit_${Date.now()}`,
-    actorId: 'user_admin_01',
-    actorEmail: 'admin@kindredcare.org',
+    actorId: adminUser.id,
+    actorEmail: adminUser.email,
     action: `USER_STATUS_${status.toUpperCase()}`,
     targetType: 'User',
     targetId: req.params.id,
     timestamp: new Date().toISOString(),
-    details: `Account status updated to ${status}.`
+    details: `Account (${targetUser.email}) status updated to ${status}.`
   });
 
   const { passwordHash, ...safe } = updated as any;
   return res.json({ success: true, user: safe });
 });
 
-// Disputes
-app.get('/api/admin/disputes', (req: Request, res: Response) => {
+// Disputes (Admin read & resolution)
+app.get('/api/admin/disputes', (_req: Request, res: Response) => {
   return res.json({ success: true, disputes: db.getDisputes() });
 });
 
-app.post('/api/admin/disputes', (req: Request, res: Response) => {
-  const { bookingId, reportedByUserId, reason, description } = req.body;
-  const booking = db.findBookingById(bookingId);
-  const reporter = db.findUserById(reportedByUserId);
-
-  if (!booking || !reporter) {
-    return res.status(404).json({ error: 'Booking or reporter not found.' });
-  }
-
-  const againstUserId = reporter.role === 'customer' 
-    ? (db.findCaregiverById(booking.caregiverId)?.userId || booking.caregiverId)
-    : booking.customerId;
-  const againstName = reporter.role === 'customer' ? booking.caregiverName : booking.customerName;
-
-  const dispute: Dispute = {
-    id: `disp_${Date.now()}`,
-    bookingId: booking.id,
-    bookingCode: booking.bookingCode,
-    reportedByUserId,
-    reporterRole: reporter.role,
-    reporterName: reporter.name,
-    againstUserId,
-    againstName,
-    reason,
-    description,
-    status: 'open',
-    createdAt: new Date().toISOString()
-  };
-
-  db.createDispute(dispute);
-  return res.status(201).json({ success: true, dispute });
-});
-
 app.put('/api/admin/disputes/:id/resolve', (req: Request, res: Response) => {
-  const { resolutionNotes, refundAmount } = req.body;
+  const adminUser = (req as any).authUser as User;
+  const { resolutionNotes } = req.body;
   const dispute = db.updateDispute(req.params.id, {
     status: 'resolved',
-    resolutionNotes: resolutionNotes || 'Resolved by administrator mediation.'
+    resolutionNotes: resolutionNotes || 'Resolved by owner administrator mediation.'
   });
 
   if (!dispute) {
     return res.status(404).json({ error: 'Dispute not found.' });
   }
 
+  db.addAuditLog({
+    id: `audit_${Date.now()}`,
+    actorId: adminUser.id,
+    actorEmail: adminUser.email,
+    action: 'DISPUTE_RESOLVED',
+    targetType: 'Dispute',
+    targetId: dispute.id,
+    timestamp: new Date().toISOString(),
+    details: `Resolved dispute for booking ${dispute.bookingCode}.`
+  });
+
   return res.json({ success: true, dispute });
 });
 
-// Email delivery logs & developer OTP outbox inspector
-app.get('/api/admin/email-logs', (req: Request, res: Response) => {
+// Email delivery logs & owner OTP outbox inspector
+app.get('/api/admin/email-logs', (_req: Request, res: Response) => {
   return res.json({ success: true, emailLogs: db.getEmailLogs() });
 });
 
-app.get('/api/admin/audit-logs', (req: Request, res: Response) => {
+app.get('/api/admin/audit-logs', (_req: Request, res: Response) => {
   return res.json({ success: true, auditLogs: db.getAuditLogs() });
 });
 
-app.get('/api/admin/settings', (req: Request, res: Response) => {
+app.get('/api/admin/settings', (_req: Request, res: Response) => {
   return res.json({
     success: true,
     settings: {
       ...db.getSettings(),
       smtpUser: process.env.SMTP_USER || '',
-      smtpStatus: getSMTPStatus()
+      smtpStatus: getSMTPStatus(),
+      ownerAdminEmail: OWNER_ADMIN_EMAIL
     }
   });
 });
 
 app.put('/api/admin/settings', (req: Request, res: Response) => {
-  const updated = db.updateSettings(req.body);
+  const adminUser = (req as any).authUser as User;
+  const { platformFeePercent, freeTrialDays, defaultCurrency } = req.body;
+  const updates: any = {};
+
+  if (platformFeePercent !== undefined) {
+    const fee = Number(platformFeePercent);
+    if (!Number.isFinite(fee) || fee < 0 || fee > 50) {
+      return res.status(400).json({ error: 'Platform fee must be between 0% and 50%.' });
+    }
+    updates.platformFeePercent = Number(fee.toFixed(1));
+  }
+  if (freeTrialDays !== undefined) {
+    const days = Number(freeTrialDays);
+    if (!Number.isFinite(days) || days < 0 || days > 365) {
+      return res.status(400).json({ error: 'Free trial days must be between 0 and 365.' });
+    }
+    updates.freeTrialDays = Math.round(days);
+  }
+  if (typeof defaultCurrency === 'string' && defaultCurrency.trim()) {
+    updates.defaultCurrency = defaultCurrency.trim().toUpperCase();
+  }
+
+  const updated = db.updateSettings(updates);
+  db.addAuditLog({
+    id: `audit_${Date.now()}`,
+    actorId: adminUser.id,
+    actorEmail: adminUser.email,
+    action: 'SETTINGS_UPDATE',
+    targetType: 'SystemSettings',
+    targetId: 'global',
+    timestamp: new Date().toISOString(),
+    details: `Updated platform policy (Fee: ${updated.platformFeePercent}%, Trial: ${updated.freeTrialDays} days, Base: ${updated.defaultCurrency}).`
+  });
+
   return res.json({ success: true, settings: updated });
+});
+
+// Owner Admin Password Change
+app.post('/api/admin/change-password', (req: Request, res: Response) => {
+  const adminUser = (req as any).authUser as User;
+  const { currentPassword, newPassword } = req.body;
+
+  if (!newPassword || String(newPassword).length < 8) {
+    return res.status(400).json({ error: 'New password must be at least 8 characters long.' });
+  }
+
+  const ownerRecord = db.findUserById(adminUser.id) || db.findUserByEmail(OWNER_ADMIN_EMAIL);
+  if (!ownerRecord) {
+    return res.status(404).json({ error: 'Owner account not found.' });
+  }
+
+  if (currentPassword) {
+    const matches = verifyPassword(String(currentPassword), ownerRecord.passwordHash);
+    if (!matches) {
+      return res.status(401).json({ error: 'Current password is incorrect.' });
+    }
+  }
+
+  db.updateUser(ownerRecord.id, { passwordHash: hashPassword(String(newPassword)) });
+  db.addAuditLog({
+    id: `audit_${Date.now()}`,
+    actorId: adminUser.id,
+    actorEmail: adminUser.email,
+    action: 'OWNER_PASSWORD_CHANGED',
+    targetType: 'User',
+    targetId: ownerRecord.id,
+    timestamp: new Date().toISOString(),
+    details: 'Owner updated private administrator login password.'
+  });
+
+  return res.json({ success: true, message: 'Owner admin password updated successfully.' });
 });
 
 // Test SMTP Delivery and Diagnostics
@@ -1430,6 +1608,7 @@ app.post('/api/admin/test-smtp', async (req: Request, res: Response) => {
 
 // Update SMTP Configuration in .env and runtime
 app.post('/api/admin/update-smtp', async (req: Request, res: Response) => {
+  const adminUser = (req as any).authUser as User;
   const { smtpUser, smtpPass } = req.body;
   if (!smtpUser || !smtpPass) {
     return res.status(400).json({ error: 'Both Gmail address and 16-character App Password are required.' });
@@ -1444,18 +1623,39 @@ app.post('/api/admin/update-smtp', async (req: Request, res: Response) => {
   process.env.SMTP_FROM = `KindredCare International <${cleanUser}>`;
   resetSMTPCache();
 
-  // Persist to .env
+  // Persist to .env when writable (non-serverless)
   try {
-    const fs = await import('node:fs');
-    const envPath = path.resolve(process.cwd(), '.env');
-    const envContent = `SMTP_HOST="smtp.gmail.com"\nSMTP_PORT="465"\nSMTP_SECURE="true"\nSMTP_USER="${cleanUser}"\nSMTP_PASS="${cleanPass}"\nSMTP_FROM="KindredCare International <${cleanUser}>"\nJWT_SECRET="${process.env.JWT_SECRET || 'kindred-care-secure-jwt-secret-key-prod-2026'}"\n`;
-    fs.writeFileSync(envPath, envContent, 'utf-8');
+    if (!process.env.VERCEL) {
+      const fs = await import('node:fs');
+      const envPath = path.resolve(process.cwd(), '.env');
+      const existingLines = fs.existsSync(envPath)
+        ? fs.readFileSync(envPath, 'utf-8').split('\n').filter((line) => !line.startsWith('SMTP_'))
+        : [];
+      const smtpLines = [
+        'SMTP_HOST="smtp.gmail.com"',
+        'SMTP_PORT="465"',
+        'SMTP_SECURE="true"',
+        `SMTP_USER="${cleanUser}"`,
+        `SMTP_PASS="${cleanPass}"`,
+        `SMTP_FROM="KindredCare International <${cleanUser}>"`
+      ];
+      fs.writeFileSync(envPath, [...existingLines.filter(Boolean), ...smtpLines].join('\n') + '\n', 'utf-8');
+    }
   } catch (err) {
     console.error('Failed writing .env file:', err);
   }
 
-  // Test the new credentials
   const testResult = await testSMTPConnection(cleanUser, cleanUser, cleanPass);
+  db.addAuditLog({
+    id: `audit_${Date.now()}`,
+    actorId: adminUser.id,
+    actorEmail: adminUser.email,
+    action: 'SMTP_SETTINGS_UPDATED',
+    targetType: 'SystemSettings',
+    targetId: 'smtp',
+    timestamp: new Date().toISOString(),
+    details: `Configured live Gmail SMTP for ${cleanUser}.`
+  });
 
   return res.json({
     success: true,
@@ -1464,7 +1664,7 @@ app.post('/api/admin/update-smtp', async (req: Request, res: Response) => {
   });
 });
 
-// Developer Outbox Inspector helper (gives immediate code access during interactive testing if real Gmail SMTP is not yet entered)
+// Owner Outbox Inspector helper
 app.get('/api/admin/outbox-inspect', (req: Request, res: Response) => {
   const { email } = req.query;
   if (!email) {

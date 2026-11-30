@@ -1,41 +1,39 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Users, 
   ShieldCheck, 
   Award, 
   CheckCircle2, 
-  XCircle, 
-  DollarSign, 
   Mail, 
-  AlertTriangle, 
-  FileText, 
   Settings, 
   Download, 
   Search, 
   RefreshCw,
   Check,
-  X,
-  Eye,
-  Key
+  Key,
+  Calendar,
+  Lock
 } from 'lucide-react';
-import { CaregiverProfile, Dispute, EmailLog, AuditLog, User, SystemSettings } from '../types/index.ts';
+import { Booking, CaregiverProfile, Dispute, EmailLog, AuditLog, User, SystemSettings } from '../types/index.ts';
 import { useCurrency } from '../context/CurrencyContext.tsx';
-import { safeParseJson } from '../lib/safeJson.ts';
+import { safeParseJson, getAuthHeaders } from '../lib/safeJson.ts';
 
 export const AdminDashboard: React.FC = () => {
   const { formatPrice } = useCurrency();
 
-  const [activeTab, setActiveTab] = useState<'metrics' | 'queue' | 'users' | 'email_logs' | 'disputes' | 'settings'>('metrics');
+  const [activeTab, setActiveTab] = useState<'metrics' | 'bookings' | 'queue' | 'users' | 'email_logs' | 'disputes' | 'settings'>('metrics');
   
   // Data states
   const [metrics, setMetrics] = useState<any>(null);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [bookingStatusFilter, setBookingStatusFilter] = useState<string>('all');
   const [verificationQueue, setVerificationQueue] = useState<CaregiverProfile[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [emailLogs, setEmailLogs] = useState<EmailLog[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [disputes, setDisputes] = useState<Dispute[]>([]);
-  const [settings, setSettings] = useState<SystemSettings | null>(null);
+  const [settings, setSettings] = useState<SystemSettings & { ownerAdminEmail?: string; smtpUser?: string; smtpStatus?: any } | null>(null);
   const [transactions, setTransactions] = useState<any[]>([]);
+  const [accessError, setAccessError] = useState<string | null>(null);
 
   // Inspector helper
   const [inspectEmail, setInspectEmail] = useState<string>('claire.family@kindredcare.org');
@@ -43,6 +41,19 @@ export const AdminDashboard: React.FC = () => {
 
   // User search
   const [userSearchQuery, setUserSearchQuery] = useState<string>('');
+
+  // Editable Policy Settings
+  const [feePercentInput, setFeePercentInput] = useState<string>('15');
+  const [trialDaysInput, setTrialDaysInput] = useState<string>('30');
+  const [defaultCurrencyInput, setDefaultCurrencyInput] = useState<string>('USD');
+  const [isSavingPolicy, setIsSavingPolicy] = useState<boolean>(false);
+  const [policyStatusMessage, setPolicyStatusMessage] = useState<{ success: boolean; text: string } | null>(null);
+
+  // Owner Password Change
+  const [currentAdminPassword, setCurrentAdminPassword] = useState<string>('');
+  const [newAdminPassword, setNewAdminPassword] = useState<string>('');
+  const [isSavingPassword, setIsSavingPassword] = useState<boolean>(false);
+  const [passwordStatusMessage, setPasswordStatusMessage] = useState<{ success: boolean; text: string } | null>(null);
 
   // SMTP Settings (never hardcode credentials in client source)
   const [smtpUser, setSmtpUser] = useState<string>('');
@@ -59,20 +70,31 @@ export const AdminDashboard: React.FC = () => {
 
   const fetchAdminData = async () => {
     setIsLoading(true);
+    setAccessError(null);
     try {
-      const [mRes, qRes, uRes, eRes, aRes, dRes, sRes, tRes] = await Promise.all([
-        fetch('/api/admin/metrics'),
-        fetch('/api/admin/verification-queue'),
-        fetch('/api/admin/users'),
-        fetch('/api/admin/email-logs'),
-        fetch('/api/admin/audit-logs'),
-        fetch('/api/admin/disputes'),
-        fetch('/api/admin/settings'),
-        fetch('/api/admin/transactions')
+      const headers = getAuthHeaders();
+      const [mRes, bRes, qRes, uRes, eRes, aRes, dRes, sRes, tRes] = await Promise.all([
+        fetch('/api/admin/metrics', { headers }),
+        fetch('/api/admin/bookings', { headers }),
+        fetch('/api/admin/verification-queue', { headers }),
+        fetch('/api/admin/users', { headers }),
+        fetch('/api/admin/email-logs', { headers }),
+        fetch('/api/admin/audit-logs', { headers }),
+        fetch('/api/admin/disputes', { headers }),
+        fetch('/api/admin/settings', { headers }),
+        fetch('/api/admin/transactions', { headers })
       ]);
 
-      const [mData, qData, uData, eData, aData, dData, sData, tData] = await Promise.all([
+      if (mRes.status === 401 || mRes.status === 403) {
+        const errData = await safeParseJson<any>(mRes);
+        setAccessError(errData.error || 'Restricted: Only the verified platform owner can access this console.');
+        setIsLoading(false);
+        return;
+      }
+
+      const [mData, bData, qData, uData, eData, aData, dData, sData, tData] = await Promise.all([
         safeParseJson<any>(mRes),
+        safeParseJson<any>(bRes),
         safeParseJson<any>(qRes),
         safeParseJson<any>(uRes),
         safeParseJson<any>(eRes),
@@ -83,6 +105,7 @@ export const AdminDashboard: React.FC = () => {
       ]);
 
       if (mData.success) setMetrics(mData.metrics);
+      if (bData.success) setBookings(bData.bookings);
       if (qData.success) setVerificationQueue(qData.queue);
       if (uData.success) setUsers(uData.users);
       if (eData.success) setEmailLogs(eData.emailLogs);
@@ -90,14 +113,17 @@ export const AdminDashboard: React.FC = () => {
       if (dData.success) setDisputes(dData.disputes);
       if (sData.success) {
         setSettings(sData.settings);
+        setFeePercentInput(String(sData.settings.platformFeePercent ?? 15));
+        setTrialDaysInput(String(sData.settings.freeTrialDays ?? 30));
+        setDefaultCurrencyInput(String(sData.settings.defaultCurrency || 'USD'));
         if (sData.settings.smtpUser) {
           setSmtpUser((prev) => prev || sData.settings.smtpUser);
           setTestEmailRecipient((prev) => prev || sData.settings.smtpUser);
         }
       }
       if (tData.success) setTransactions(tData.transactions);
-    } catch (e) {
-      console.error(e);
+    } catch (e: any) {
+      setAccessError(e?.message || 'Unable to load administration console.');
     } finally {
       setIsLoading(false);
     }
@@ -111,8 +137,24 @@ export const AdminDashboard: React.FC = () => {
     try {
       const res = await fetch('/api/admin/verify-caregiver', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ caregiverId, badgeType, decision, documentId })
+      });
+      const data = await safeParseJson<any>(res);
+      if (data.success) {
+        fetchAdminData();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleUpdateBookingStatus = async (bookingId: string, status: string) => {
+    try {
+      const res = await fetch(`/api/admin/bookings/${bookingId}/status`, {
+        method: 'PUT',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ status })
       });
       const data = await safeParseJson<any>(res);
       if (data.success) {
@@ -128,7 +170,7 @@ export const AdminDashboard: React.FC = () => {
     try {
       const res = await fetch(`/api/admin/users/${userId}/status`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ status: nextStatus })
       });
       const data = await safeParseJson<any>(res);
@@ -153,7 +195,7 @@ export const AdminDashboard: React.FC = () => {
     try {
       const res = await fetch(`/api/admin/disputes/${resolvingDispute.id}/resolve`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ resolutionNotes: resolutionNotesInput.trim() })
       });
       const data = await safeParseJson<any>(res);
@@ -173,7 +215,9 @@ export const AdminDashboard: React.FC = () => {
     e.preventDefault();
     if (!inspectEmail) return;
     try {
-      const res = await fetch(`/api/admin/outbox-inspect?email=${encodeURIComponent(inspectEmail)}`);
+      const res = await fetch(`/api/admin/outbox-inspect?email=${encodeURIComponent(inspectEmail)}`, {
+        headers: getAuthHeaders()
+      });
       const data = await safeParseJson<any>(res);
       setInspectedOTP(data);
     } catch (err) {
@@ -188,7 +232,7 @@ export const AdminDashboard: React.FC = () => {
     try {
       const res = await fetch('/api/admin/test-smtp', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           testEmail: testEmailRecipient || smtpUser,
           smtpUser: smtpUser || undefined,
@@ -212,7 +256,7 @@ export const AdminDashboard: React.FC = () => {
     try {
       const res = await fetch('/api/admin/update-smtp', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ smtpUser, smtpPass })
       });
       const data = await safeParseJson<any>(res);
@@ -229,11 +273,101 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
+  const handleSavePolicySettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingPolicy(true);
+    setPolicyStatusMessage(null);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PUT',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          platformFeePercent: Number(feePercentInput),
+          freeTrialDays: Number(trialDaysInput),
+          defaultCurrency: defaultCurrencyInput
+        })
+      });
+      const data = await safeParseJson<any>(res);
+      if (!res.ok) {
+        setPolicyStatusMessage({ success: false, text: data.error || 'Failed to update settings.' });
+      } else {
+        setPolicyStatusMessage({ success: true, text: 'Platform policy saved.' });
+        fetchAdminData();
+      }
+    } catch (err: any) {
+      setPolicyStatusMessage({ success: false, text: err.message || 'Failed to save policy.' });
+    } finally {
+      setIsSavingPolicy(false);
+    }
+  };
+
+  const handleChangeOwnerPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingPassword(true);
+    setPasswordStatusMessage(null);
+    try {
+      const res = await fetch('/api/admin/change-password', {
+        method: 'POST',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          currentPassword: currentAdminPassword || undefined,
+          newPassword: newAdminPassword
+        })
+      });
+      const data = await safeParseJson<any>(res);
+      if (!res.ok) {
+        setPasswordStatusMessage({ success: false, text: data.error || 'Could not update password.' });
+      } else {
+        setPasswordStatusMessage({ success: true, text: data.message || 'Password updated.' });
+        setCurrentAdminPassword('');
+        setNewAdminPassword('');
+      }
+    } catch (err: any) {
+      setPasswordStatusMessage({ success: false, text: err.message || 'Password update failed.' });
+    } finally {
+      setIsSavingPassword(false);
+    }
+  };
+
+  const handleDownloadCsv = async (type: 'bookings' | 'transactions') => {
+    try {
+      const res = await fetch(`/api/admin/export/${type}`, { headers: getAuthHeaders() });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kindred_${type}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('CSV export error:', err);
+    }
+  };
+
   const filteredUsers = users.filter(u => 
     u.name.toLowerCase().includes(userSearchQuery.toLowerCase()) || 
     u.email.toLowerCase().includes(userSearchQuery.toLowerCase()) ||
     u.role.toLowerCase().includes(userSearchQuery.toLowerCase())
   );
+
+  const filteredBookings = bookings.filter((b) =>
+    bookingStatusFilter === 'all' ? true : b.status === bookingStatusFilter
+  );
+
+  if (accessError) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+        <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
+          <Lock className="w-6 h-6" />
+        </div>
+        <h1 className="text-xl font-bold text-slate-900">Owner Access Restricted</h1>
+        <p className="text-xs sm:text-sm text-slate-600">{accessError}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
@@ -242,40 +376,43 @@ export const AdminDashboard: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-amber-700 uppercase tracking-wider">
-            <span>Administration Console</span>
+            <Lock className="w-3.5 h-3.5" />
+            <span>Private Owner Console</span>
             <span>·</span>
-            <span>Platform Governance & Trust Ops</span>
+            <span>{settings?.ownerAdminEmail || 'Owner Verified'}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">
             Global Administration Center
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Oversee caregiver verification queues, email dispatch delivery, financial settlements, and dispute arbitrations.
+            Private platform governance: bookings, caregiver credential approvals, live owner balance, and Gmail SMTP.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => fetchAdminData()}
             className="px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg flex items-center gap-1.5 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             <span>Refresh Data</span>
           </button>
-          <a
-            href="/api/admin/export/bookings"
-            download
+          <button
+            type="button"
+            onClick={() => handleDownloadCsv('bookings')}
             className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg flex items-center gap-1.5 transition-colors shadow-xs"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export Bookings CSV</span>
-          </a>
+          </button>
         </div>
       </div>
 
       {/* Admin Tabs */}
       <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 pb-px">
         <button
+          type="button"
           onClick={() => setActiveTab('metrics')}
           className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
             activeTab === 'metrics' ? 'border-amber-600 text-amber-800' : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -284,6 +421,17 @@ export const AdminDashboard: React.FC = () => {
           Executive Metrics
         </button>
         <button
+          type="button"
+          onClick={() => setActiveTab('bookings')}
+          className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+            activeTab === 'bookings' ? 'border-amber-600 text-amber-800' : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <Calendar className="w-3.5 h-3.5" />
+          <span>Bookings ({bookings.length})</span>
+        </button>
+        <button
+          type="button"
           onClick={() => setActiveTab('queue')}
           className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
             activeTab === 'queue' ? 'border-amber-600 text-amber-800' : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -297,6 +445,7 @@ export const AdminDashboard: React.FC = () => {
           )}
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('users')}
           className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
             activeTab === 'users' ? 'border-amber-600 text-amber-800' : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -305,6 +454,7 @@ export const AdminDashboard: React.FC = () => {
           User Accounts ({users.length})
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('email_logs')}
           className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
             activeTab === 'email_logs' ? 'border-amber-600 text-amber-800' : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -313,6 +463,7 @@ export const AdminDashboard: React.FC = () => {
           Email & OTP Delivery
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('disputes')}
           className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
             activeTab === 'disputes' ? 'border-amber-600 text-amber-800' : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -326,13 +477,14 @@ export const AdminDashboard: React.FC = () => {
           )}
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('settings')}
           className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
             activeTab === 'settings' ? 'border-amber-600 text-amber-800' : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
           <Settings className="w-3.5 h-3.5" />
-          <span>Settings & Live Gmail SMTP</span>
+          <span>Settings & Security</span>
         </button>
       </div>
 
@@ -384,14 +536,14 @@ export const AdminDashboard: React.FC = () => {
                   Real settled transactions only. Starting balance is {formatPrice(0)} until live bookings are paid.
                 </p>
               </div>
-              <a
-                href="/api/admin/export/transactions"
-                download
+              <button
+                type="button"
+                onClick={() => handleDownloadCsv('transactions')}
                 className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg inline-flex items-center gap-1.5 self-start sm:self-auto"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export Transactions CSV</span>
-              </a>
+              </button>
             </div>
 
             {transactions.length === 0 ? (
@@ -465,6 +617,95 @@ export const AdminDashboard: React.FC = () => {
               ))}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Tab: Real Bookings & Visits Management */}
+      {activeTab === 'bookings' && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">All Client Bookings & Care Visits</h2>
+              <p className="text-xs text-slate-500">Live booking pipeline with real status & payment controls.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              {['all', 'pending', 'accepted', 'in_progress', 'completed', 'cancelled'].map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() => setBookingStatusFilter(status)}
+                  className={`px-2.5 py-1 rounded-md capitalize font-medium ${
+                    bookingStatusFilter === status
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {status.replace('_', ' ')}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredBookings.length === 0 ? (
+            <div className="p-8 text-center bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-500">
+              No bookings in this view yet. Real client bookings will appear here immediately once submitted.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 font-semibold">
+                    <th className="py-2.5 px-3">Code</th>
+                    <th className="py-2.5 px-3">Schedule</th>
+                    <th className="py-2.5 px-3">Customer</th>
+                    <th className="py-2.5 px-3">Caregiver</th>
+                    <th className="py-2.5 px-3 text-right">Total</th>
+                    <th className="py-2.5 px-3">Payment</th>
+                    <th className="py-2.5 px-3 text-right">Status Control</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredBookings.map((b) => (
+                    <tr key={b.id} className="hover:bg-slate-50">
+                      <td className="py-3 px-3 font-mono font-semibold text-slate-900">{b.bookingCode}</td>
+                      <td className="py-3 px-3 text-slate-600">
+                        <div>{b.date} · {b.startTime}</div>
+                        <div className="text-[11px] text-slate-400">{b.durationHours}h · {b.city}</div>
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="font-medium text-slate-800">{b.customerName}</div>
+                        <div className="text-[11px] text-slate-400">{b.customerEmail}</div>
+                      </td>
+                      <td className="py-3 px-3 text-slate-800">{b.caregiverName}</td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
+                        {formatPrice(b.total)}
+                      </td>
+                      <td className="py-3 px-3">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                          b.paymentStatus === 'paid' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'
+                        }`}>
+                          {b.paymentStatus}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        <select
+                          value={b.status}
+                          onChange={(e) => handleUpdateBookingStatus(b.id, e.target.value)}
+                          className="bg-white border border-slate-300 rounded-md px-2 py-1 text-xs font-medium text-slate-800"
+                        >
+                          <option value="pending">Pending</option>
+                          <option value="accepted">Accepted</option>
+                          <option value="in_progress">In Progress</option>
+                          <option value="completed">Completed</option>
+                          <option value="cancelled">Cancelled</option>
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
@@ -929,29 +1170,133 @@ export const AdminDashboard: React.FC = () => {
 
           </div>
 
-          {/* Platform Settings */}
+          {/* Editable Platform Policy Settings */}
           {settings && (
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 text-xs">
-              <h3 className="font-bold text-slate-900 text-sm">International Financial Policy</h3>
+            <form onSubmit={handleSavePolicySettings} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm">International Financial Policy</h3>
+                  <p className="text-slate-500 text-[11px]">Changes apply immediately to new bookings across the platform.</p>
+                </div>
+                <button
+                  type="submit"
+                  disabled={isSavingPolicy}
+                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white font-semibold rounded-lg"
+                >
+                  {isSavingPolicy ? 'Saving...' : 'Save Policy Settings'}
+                </button>
+              </div>
+
+              {policyStatusMessage && (
+                <div className={`p-3 rounded-lg border ${
+                  policyStatusMessage.success ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'
+                }`}>
+                  {policyStatusMessage.text}
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                  <div className="text-slate-500">Platform Retainage Fee</div>
-                  <div className="text-lg font-bold font-mono text-slate-900 mt-1">{settings.platformFeePercent}%</div>
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+                  <label className="block text-slate-600 font-semibold">Platform Retainage Fee (%)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={50}
+                    step={0.5}
+                    value={feePercentInput}
+                    onChange={(e) => setFeePercentInput(e.target.value)}
+                    className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold text-slate-900"
+                  />
                   <div className="text-[10px] text-slate-400">Waived for Family Trial members</div>
                 </div>
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                  <div className="text-slate-500">Free Trial Duration</div>
-                  <div className="text-lg font-bold font-mono text-slate-900 mt-1">{settings.freeTrialDays} Days</div>
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+                  <label className="block text-slate-600 font-semibold">Free Trial Duration (Days)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={365}
+                    value={trialDaysInput}
+                    onChange={(e) => setTrialDaysInput(e.target.value)}
+                    className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold text-slate-900"
+                  />
                   <div className="text-[10px] text-slate-400">First-month complimentary access</div>
                 </div>
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                  <div className="text-slate-500">Base Currency</div>
-                  <div className="text-lg font-bold font-mono text-slate-900 mt-1">{settings.defaultCurrency}</div>
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+                  <label className="block text-slate-600 font-semibold">Base Currency</label>
+                  <select
+                    value={defaultCurrencyInput}
+                    onChange={(e) => setDefaultCurrencyInput(e.target.value)}
+                    className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono font-bold text-slate-900"
+                  >
+                    <option value="USD">USD</option>
+                    <option value="GBP">GBP</option>
+                    <option value="EUR">EUR</option>
+                    <option value="CAD">CAD</option>
+                    <option value="AUD">AUD</option>
+                    <option value="SGD">SGD</option>
+                  </select>
                   <div className="text-[10px] text-slate-400">Multi-currency automated fx rates</div>
                 </div>
               </div>
-            </div>
+            </form>
           )}
+
+          {/* Owner Security & Password Management */}
+          <form onSubmit={handleChangeOwnerPassword} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 text-xs">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-semibold text-amber-800 uppercase tracking-wider">
+                <Lock className="w-3.5 h-3.5" />
+                <span>Private Owner Security</span>
+              </div>
+              <h3 className="font-bold text-slate-900 text-sm mt-1">Update Owner Admin Password</h3>
+              <p className="text-slate-500 text-[11px]">
+                Only <strong>{settings?.ownerAdminEmail || 'the verified owner'}</strong> can access this panel via Google Sign-In or email & password.
+              </p>
+            </div>
+
+            {passwordStatusMessage && (
+              <div className={`p-3 rounded-lg border ${
+                passwordStatusMessage.success ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'
+              }`}>
+                {passwordStatusMessage.text}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Current Password (optional if Google signed-in)</label>
+                <input
+                  type="password"
+                  value={currentAdminPassword}
+                  onChange={(e) => setCurrentAdminPassword(e.target.value)}
+                  placeholder="Enter current owner password"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-800"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">New Owner Password (min 8 characters)</label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newAdminPassword}
+                  onChange={(e) => setNewAdminPassword(e.target.value)}
+                  placeholder="Enter strong new password"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-800"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={isSavingPassword || newAdminPassword.length < 8}
+                className="px-4 py-2 bg-amber-700 hover:bg-amber-800 disabled:bg-slate-300 text-white font-semibold rounded-lg"
+              >
+                {isSavingPassword ? 'Updating...' : 'Update Owner Password'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

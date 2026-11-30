@@ -82,6 +82,12 @@ function AppContent() {
     loadInitialData();
   }, []);
 
+  useEffect(() => {
+    if (currentView === 'admin_dash' && user?.role !== 'admin') {
+      setCurrentView('home');
+    }
+  }, [currentView, user]);
+
   const handleSearchFromHero = (filters: { service?: ServiceType | 'all'; city?: string; day?: string }) => {
     setSearchFilters(filters);
     setCurrentView('search');
@@ -161,16 +167,20 @@ function AppContent() {
                   </button>
                 </div>
 
-                {/* 3 Featured Companion Cards */}
+                {/* 6 Featured Verified Companion Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {featuredCaregivers.slice(0, 3).map((cg) => (
-                    <CaregiverCard
-                      key={cg.id}
-                      caregiver={cg}
-                      onSelect={(caregiver) => setSelectedCaregiverForModal(caregiver)}
-                      onBook={(caregiver) => setBookingCaregiver(caregiver)}
-                    />
-                  ))}
+                  {featuredCaregivers
+                    .filter((cg) => cg.verificationStatus === 'verified')
+                    .slice(0, 6)
+                    .map((cg) => (
+                      <CaregiverCard
+                        key={cg.id}
+                        caregiver={cg}
+                        onSelect={(caregiver) => setSelectedCaregiverForModal(caregiver)}
+                        onBook={(caregiver) => setBookingCaregiver(caregiver)}
+                        onChat={(caregiver) => handleOpenChat(caregiver.userId, caregiver.name)}
+                      />
+                    ))}
                 </div>
 
               </div>
@@ -328,6 +338,7 @@ function AppContent() {
             initialDay={searchFilters.day}
             onSelectCaregiver={(cg) => setSelectedCaregiverForModal(cg)}
             onBookCaregiver={(cg) => setBookingCaregiver(cg)}
+            onChatCaregiver={(cg) => handleOpenChat(cg.userId, cg.name)}
           />
         )}
 
@@ -349,8 +360,8 @@ function AppContent() {
           />
         )}
 
-        {/* VIEW 5: ADMIN DASHBOARD */}
-        {currentView === 'admin_dash' && (
+        {/* VIEW 5: ADMIN DASHBOARD (OWNER ONLY) */}
+        {currentView === 'admin_dash' && user?.role === 'admin' && (
           <AdminDashboard />
         )}
 

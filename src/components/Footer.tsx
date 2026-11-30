@@ -95,8 +95,8 @@ export const Footer: React.FC<FooterProps> = ({
                 </button>
               </li>
               <li>
-                <button onClick={() => onNavigate('admin_dash')} className="hover:text-white transition-colors">
-                  Compliance & Audit
+                <button onClick={onOpenSafetyModal} className="hover:text-white transition-colors">
+                  Verification & Compliance
                 </button>
               </li>
             </ul>
@@ -139,7 +139,7 @@ export const Footer: React.FC<FooterProps> = ({
             <span>·</span>
             <button onClick={onOpenSafetyModal} className="hover:text-slate-300">Escrow Policy</button>
             <span>·</span>
-            <button onClick={() => onNavigate('admin_dash')} className="hover:text-slate-300">Security Audit</button>
+            <button onClick={onOpenSafetyModal} className="hover:text-slate-300">Safety Policy</button>
           </div>
         </div>
 

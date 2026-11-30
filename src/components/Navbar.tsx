@@ -69,14 +69,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 Caregiver
               </button>
-              <button
-                onClick={() => { switchDemoRole('admin'); setCurrentView('admin_dash'); }}
-                className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
-                  user?.role === 'admin' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                Admin
-              </button>
             </div>
           </div>
         </div>
@@ -225,11 +217,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => setIsUserDropdownOpen(!isUserDropdownOpen)}
                   className="flex items-center gap-2 p-1.5 pl-2 rounded-lg hover:bg-slate-100 transition-colors"
                 >
-                  <img
-                    src={user.avatarUrl || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=128'}
-                    alt={user.name}
-                    className="w-8 h-8 rounded-full object-cover border border-slate-200"
-                  />
+                  {user.avatarUrl ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt={user.name}
+                      className="w-8 h-8 rounded-full object-cover border border-slate-200"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-teal-700 text-white text-xs font-bold flex items-center justify-center border border-slate-200">
+                      {user.name.charAt(0).toUpperCase()}
+                    </div>
+                  )}
                   <span className="text-xs font-medium text-slate-800 hidden sm:inline max-w-[120px] truncate">
                     {user.name.split(' ')[0]}
                   </span>

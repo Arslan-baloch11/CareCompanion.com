@@ -78,11 +78,17 @@ const INITIAL_SETTINGS: SystemSettings = {
   smtpConfigured: Boolean(process.env.SMTP_USER && process.env.SMTP_PASS)
 };
 
+export const OWNER_ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'arslanahmadani104@gmail.com').trim().toLowerCase();
+
+function getInitialAdminPasswordHash(): string {
+  return hashPassword(process.env.ADMIN_PASSWORD || 'ArslanOwner#2026');
+}
+
 const SEED_USERS: (User & { passwordHash: string })[] = [
   {
     id: 'user_admin_01',
-    name: 'Kindred Administrator',
-    email: 'admin@kindredcare.org',
+    name: 'Arslan Ahmad (Owner)',
+    email: OWNER_ADMIN_EMAIL,
     role: 'admin',
     phone: '+1 (555) 019-2831',
     country: 'United States',
@@ -90,7 +96,7 @@ const SEED_USERS: (User & { passwordHash: string })[] = [
     isEmailVerified: true,
     status: 'active',
     createdAt: new Date(Date.now() - 60 * 86400000).toISOString(),
-    passwordHash: hashPassword('KindredCare2026!')
+    passwordHash: getInitialAdminPasswordHash()
   },
   {
     id: 'user_cust_claire',
@@ -100,7 +106,7 @@ const SEED_USERS: (User & { passwordHash: string })[] = [
     phone: '+1 (555) 438-9921',
     country: 'United States',
     currency: 'USD',
-    avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=256',
+    avatarUrl: '/images/caregiver_elena_avatar_1792563356911.jpg',
     isEmailVerified: true,
     status: 'active',
     createdAt: new Date(Date.now() - 40 * 86400000).toISOString(),
@@ -149,6 +155,62 @@ const SEED_USERS: (User & { passwordHash: string })[] = [
     passwordHash: hashPassword('CareGiver2026!')
   },
   {
+    id: 'user_care_amara',
+    name: 'Amara Okafor, RN',
+    email: 'amara.okafor@kindredcare.org',
+    role: 'caregiver',
+    phone: '+44 20 7946 0821',
+    country: 'United Kingdom',
+    currency: 'GBP',
+    avatarUrl: '/images/caregiver_amara_avatar_1796058207767.jpg',
+    isEmailVerified: true,
+    status: 'active',
+    createdAt: new Date(Date.now() - 30 * 86400000).toISOString(),
+    passwordHash: hashPassword('CareGiver2026!')
+  },
+  {
+    id: 'user_care_daniel',
+    name: 'Daniel Alvarez, CNA',
+    email: 'daniel.alvarez@kindredcare.org',
+    role: 'caregiver',
+    phone: '+1 (512) 555-0148',
+    country: 'United States',
+    currency: 'USD',
+    avatarUrl: '/images/caregiver_daniel_avatar_1796058209387.jpg',
+    isEmailVerified: true,
+    status: 'active',
+    createdAt: new Date(Date.now() - 22 * 86400000).toISOString(),
+    passwordHash: hashPassword('CareGiver2026!')
+  },
+  {
+    id: 'user_care_priya',
+    name: 'Priya Nair',
+    email: 'priya.nair@kindredcare.org',
+    role: 'caregiver',
+    phone: '+1 (416) 555-0194',
+    country: 'Canada',
+    currency: 'CAD',
+    avatarUrl: '/images/caregiver_priya_avatar_1796058208522.jpg',
+    isEmailVerified: true,
+    status: 'active',
+    createdAt: new Date(Date.now() - 28 * 86400000).toISOString(),
+    passwordHash: hashPassword('CareGiver2026!')
+  },
+  {
+    id: 'user_care_hana',
+    name: 'Hana Sato',
+    email: 'hana.sato@kindredcare.org',
+    role: 'caregiver',
+    phone: '+65 6789 4120',
+    country: 'Singapore',
+    currency: 'SGD',
+    avatarUrl: '/images/caregiver_hana_avatar_1796058210258.jpg',
+    isEmailVerified: true,
+    status: 'active',
+    createdAt: new Date(Date.now() - 18 * 86400000).toISOString(),
+    passwordHash: hashPassword('CareGiver2026!')
+  },
+  {
     id: 'user_care_applicant_marcus',
     name: 'Marcus Chen',
     email: 'marcus.chen@kindredcare.org',
@@ -156,7 +218,7 @@ const SEED_USERS: (User & { passwordHash: string })[] = [
     phone: '+1 (555) 671-4409',
     country: 'United States',
     currency: 'USD',
-    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=256',
+    avatarUrl: '/images/caregiver_marcus_avatar_1796058210374.jpg',
     isEmailVerified: true,
     status: 'active',
     createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
@@ -339,11 +401,240 @@ const SEED_CAREGIVERS: CaregiverProfile[] = [
     ]
   },
   {
+    id: 'cg_amara',
+    userId: 'user_care_amara',
+    name: 'Amara Okafor, RN',
+    email: 'amara.okafor@kindredcare.org',
+    avatarUrl: '/images/caregiver_amara_avatar_1796058207767.jpg',
+    tagline: 'Registered Nurse & Post-Recovery Senior Companion',
+    bio: 'Over 11 years supporting older adults after hospital discharge in Greater London. Warm, observant companion offering medication schedule reminders, gentle mobility support, nourishing meal prep, and heartfelt conversation.',
+    yearsExperience: 11,
+    hourlyRate: 34,
+    city: 'London, UK',
+    country: 'United Kingdom',
+    serviceRadiusKm: 25,
+    languages: ['English', 'French'],
+    services: [
+      'companionship',
+      'senior_care',
+      'medication_reminders',
+      'daily_living_assistance',
+      'dementia_support',
+      'respite_care'
+    ],
+    identityVerified: true,
+    qualificationVerified: true,
+    backgroundCheckPassed: true,
+    verificationStatus: 'verified',
+    availableDays: ['Monday', 'Tuesday', 'Thursday', 'Friday', 'Saturday'],
+    rating: 4.96,
+    reviewCount: 31,
+    completedBookingsCount: 68,
+    documents: [
+      {
+        id: 'doc_amara_id',
+        type: 'government_id',
+        title: 'UK Passport Verification',
+        fileUrl: '/docs/samples/amara_passport.pdf',
+        status: 'verified',
+        submittedAt: new Date(Date.now() - 29 * 86400000).toISOString(),
+        reviewedAt: new Date(Date.now() - 28 * 86400000).toISOString()
+      },
+      {
+        id: 'doc_amara_nmc',
+        type: 'nursing_certification',
+        title: 'NMC Registered Nurse Pin #14C8921E',
+        fileUrl: '/docs/samples/amara_nmc.pdf',
+        status: 'verified',
+        submittedAt: new Date(Date.now() - 29 * 86400000).toISOString(),
+        reviewedAt: new Date(Date.now() - 28 * 86400000).toISOString()
+      },
+      {
+        id: 'doc_amara_dbs',
+        type: 'police_check',
+        title: 'Enhanced DBS Police Clearance',
+        fileUrl: '/docs/samples/amara_dbs.pdf',
+        status: 'verified',
+        submittedAt: new Date(Date.now() - 29 * 86400000).toISOString(),
+        reviewedAt: new Date(Date.now() - 28 * 86400000).toISOString()
+      }
+    ]
+  },
+  {
+    id: 'cg_daniel',
+    userId: 'user_care_daniel',
+    name: 'Daniel Alvarez, CNA',
+    email: 'daniel.alvarez@kindredcare.org',
+    avatarUrl: '/images/caregiver_daniel_avatar_1796058209387.jpg',
+    tagline: 'Bilingual Mobility Partner & Errands Companion',
+    bio: 'Certified Nursing Assistant fluent in English and Spanish. I specialize in safe transfers, outdoor walks, doctor appointment accompaniment, grocery runs, and joyful afternoon companionship.',
+    yearsExperience: 7,
+    hourlyRate: 26,
+    city: 'Austin, TX',
+    country: 'United States',
+    serviceRadiusKm: 30,
+    languages: ['English', 'Spanish'],
+    services: [
+      'companionship',
+      'errands_transport',
+      'daily_living_assistance',
+      'light_housekeeping',
+      'senior_care'
+    ],
+    identityVerified: true,
+    qualificationVerified: true,
+    backgroundCheckPassed: true,
+    verificationStatus: 'verified',
+    availableDays: ['Monday', 'Tuesday', 'Wednesday', 'Saturday', 'Sunday'],
+    rating: 4.91,
+    reviewCount: 22,
+    completedBookingsCount: 47,
+    documents: [
+      {
+        id: 'doc_daniel_id',
+        type: 'government_id',
+        title: 'Texas Real-ID Driver License',
+        fileUrl: '/docs/samples/daniel_id.pdf',
+        status: 'verified',
+        submittedAt: new Date(Date.now() - 21 * 86400000).toISOString(),
+        reviewedAt: new Date(Date.now() - 20 * 86400000).toISOString()
+      },
+      {
+        id: 'doc_daniel_cna',
+        type: 'cpr_first_aid',
+        title: 'Texas CNA Registry & CPR/AED Certification',
+        fileUrl: '/docs/samples/daniel_cna.pdf',
+        status: 'verified',
+        submittedAt: new Date(Date.now() - 21 * 86400000).toISOString(),
+        reviewedAt: new Date(Date.now() - 20 * 86400000).toISOString()
+      },
+      {
+        id: 'doc_daniel_bg',
+        type: 'police_check',
+        title: 'Texas DPS Criminal Background Clearance',
+        fileUrl: '/docs/samples/daniel_bg.pdf',
+        status: 'verified',
+        submittedAt: new Date(Date.now() - 21 * 86400000).toISOString(),
+        reviewedAt: new Date(Date.now() - 20 * 86400000).toISOString()
+      }
+    ]
+  },
+  {
+    id: 'cg_priya',
+    userId: 'user_care_priya',
+    name: 'Priya Nair',
+    email: 'priya.nair@kindredcare.org',
+    avatarUrl: '/images/caregiver_priya_avatar_1796058208522.jpg',
+    tagline: 'Culturally Attentive Elder Companion & Home Chef',
+    bio: 'Trilingual senior care companion experienced in memory support, diabetes-friendly home cooking, medication reminders, and family respite visits so relatives can rest with confidence.',
+    yearsExperience: 9,
+    hourlyRate: 30,
+    city: 'Toronto, Canada',
+    country: 'Canada',
+    serviceRadiusKm: 25,
+    languages: ['English', 'Hindi', 'Urdu'],
+    services: [
+      'companionship',
+      'senior_care',
+      'meal_preparation',
+      'medication_reminders',
+      'respite_care',
+      'dementia_support'
+    ],
+    identityVerified: true,
+    qualificationVerified: true,
+    backgroundCheckPassed: true,
+    verificationStatus: 'verified',
+    availableDays: ['Monday', 'Wednesday', 'Thursday', 'Friday', 'Sunday'],
+    rating: 4.98,
+    reviewCount: 29,
+    completedBookingsCount: 61,
+    documents: [
+      {
+        id: 'doc_priya_id',
+        type: 'government_id',
+        title: 'Canadian Passport Verification',
+        fileUrl: '/docs/samples/priya_passport.pdf',
+        status: 'verified',
+        submittedAt: new Date(Date.now() - 27 * 86400000).toISOString(),
+        reviewedAt: new Date(Date.now() - 26 * 86400000).toISOString()
+      },
+      {
+        id: 'doc_priya_cpr',
+        type: 'cpr_first_aid',
+        title: 'Canadian Red Cross First Aid & Dementia Care Cert',
+        fileUrl: '/docs/samples/priya_cert.pdf',
+        status: 'verified',
+        submittedAt: new Date(Date.now() - 27 * 86400000).toISOString(),
+        reviewedAt: new Date(Date.now() - 26 * 86400000).toISOString()
+      },
+      {
+        id: 'doc_priya_bg',
+        type: 'police_check',
+        title: 'RCMP Vulnerable Sector Police Check',
+        fileUrl: '/docs/samples/priya_rcmp.pdf',
+        status: 'verified',
+        submittedAt: new Date(Date.now() - 27 * 86400000).toISOString(),
+        reviewedAt: new Date(Date.now() - 26 * 86400000).toISOString()
+      }
+    ]
+  },
+  {
+    id: 'cg_hana',
+    userId: 'user_care_hana',
+    name: 'Hana Sato',
+    email: 'hana.sato@kindredcare.org',
+    avatarUrl: '/images/caregiver_hana_avatar_1796058210258.jpg',
+    tagline: 'Gentle Memory Care & Daily Wellness Companion',
+    bio: 'Calm, structured care partner trained in cognitive games, music therapy routines, light housekeeping, and comforting daily companionship for aging parents in Singapore.',
+    yearsExperience: 5,
+    hourlyRate: 29,
+    city: 'Singapore',
+    country: 'Singapore',
+    serviceRadiusKm: 20,
+    languages: ['English', 'Mandarin', 'Japanese'],
+    services: [
+      'companionship',
+      'dementia_support',
+      'meal_preparation',
+      'light_housekeeping',
+      'daily_living_assistance'
+    ],
+    identityVerified: true,
+    qualificationVerified: true,
+    backgroundCheckPassed: true,
+    verificationStatus: 'verified',
+    availableDays: ['Tuesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+    rating: 4.93,
+    reviewCount: 19,
+    completedBookingsCount: 39,
+    documents: [
+      {
+        id: 'doc_hana_id',
+        type: 'government_id',
+        title: 'Singapore NRIC Identity Verification',
+        fileUrl: '/docs/samples/hana_id.pdf',
+        status: 'verified',
+        submittedAt: new Date(Date.now() - 17 * 86400000).toISOString(),
+        reviewedAt: new Date(Date.now() - 16 * 86400000).toISOString()
+      },
+      {
+        id: 'doc_hana_bg',
+        type: 'police_check',
+        title: 'Certificate of Clearance (SPF)',
+        fileUrl: '/docs/samples/hana_spf.pdf',
+        status: 'verified',
+        submittedAt: new Date(Date.now() - 17 * 86400000).toISOString(),
+        reviewedAt: new Date(Date.now() - 16 * 86400000).toISOString()
+      }
+    ]
+  },
+  {
     id: 'cg_marcus',
     userId: 'user_care_applicant_marcus',
     name: 'Marcus Chen',
     email: 'marcus.chen@kindredcare.org',
-    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=256',
+    avatarUrl: '/images/caregiver_marcus_avatar_1796058210374.jpg',
     tagline: 'Physical Therapy Assistant & Senior Fitness Companion',
     bio: 'Former sports therapist now specializing in safe mobility routines, fall prevention, walking companionship, and grocery assistance for older adults.',
     yearsExperience: 4,
@@ -433,13 +724,61 @@ const SEED_REVIEWS: Review[] = [
     serviceType: 'meal_preparation',
     createdAt: new Date(Date.now() - 15 * 86400000).toISOString(),
     isModerated: true
+  },
+  {
+    id: 'rev_04',
+    bookingId: 'book_legacy_03',
+    caregiverId: 'cg_amara',
+    customerId: 'user_cust_arthur',
+    customerName: 'Arthur Pendelton',
+    rating: 5,
+    comment: 'Amara helped my father regain confidence walking in the garden after knee surgery. Always punctual, gentle, and reassuring.',
+    serviceType: 'senior_care',
+    createdAt: new Date(Date.now() - 8 * 86400000).toISOString(),
+    isModerated: true
+  },
+  {
+    id: 'rev_05',
+    bookingId: 'book_legacy_04',
+    caregiverId: 'cg_priya',
+    customerId: 'user_cust_farah',
+    customerName: 'Farah Siddiqui',
+    rating: 5,
+    comment: 'Finding someone who speaks Urdu with my grandmother and prepares fresh low-sodium meals changed everything for our family.',
+    serviceType: 'meal_preparation',
+    createdAt: new Date(Date.now() - 6 * 86400000).toISOString(),
+    isModerated: true
+  },
+  {
+    id: 'rev_06',
+    bookingId: 'book_legacy_05',
+    caregiverId: 'cg_daniel',
+    customerId: 'user_cust_carlos',
+    customerName: 'Carlos Mendez',
+    rating: 5,
+    comment: 'Daniel drove my dad to two cardiology appointments and stayed patient through waiting rooms. Truly dependable.',
+    serviceType: 'errands_transport',
+    createdAt: new Date(Date.now() - 5 * 86400000).toISOString(),
+    isModerated: true
+  },
+  {
+    id: 'rev_07',
+    bookingId: 'book_legacy_06',
+    caregiverId: 'cg_hana',
+    customerId: 'user_cust_mei',
+    customerName: 'Mei-Ling Tan',
+    rating: 5,
+    comment: 'Hana brings calm structure to my mother’s afternoons with memory cards and tea. Mum smiles every time she arrives.',
+    serviceType: 'dementia_support',
+    createdAt: new Date(Date.now() - 4 * 86400000).toISOString(),
+    isModerated: true
   }
 ];
 
 const SEED_MESSAGES: Message[] = [
   {
     id: 'msg_01',
-    conversationId: 'conv_claire_sarah',
+    conversationId: 'user_care_sarah_user_cust_claire',
     senderId: 'user_cust_claire',
     senderName: 'Claire Kensington',
     senderRole: 'customer',
@@ -450,7 +789,7 @@ const SEED_MESSAGES: Message[] = [
   },
   {
     id: 'msg_02',
-    conversationId: 'conv_claire_sarah',
+    conversationId: 'user_care_sarah_user_cust_claire',
     senderId: 'user_care_sarah',
     senderName: 'Sarah Mitchell, RN',
     senderRole: 'caregiver',
@@ -510,7 +849,7 @@ const SEED_AUDIT_LOGS: AuditLog[] = [
   {
     id: 'audit_01',
     actorId: 'user_admin_01',
-    actorEmail: 'admin@kindredcare.org',
+    actorEmail: OWNER_ADMIN_EMAIL,
     action: 'CAREGIVER_VERIFIED',
     targetType: 'CaregiverProfile',
     targetId: 'cg_sarah',
@@ -520,7 +859,7 @@ const SEED_AUDIT_LOGS: AuditLog[] = [
   {
     id: 'audit_02',
     actorId: 'user_admin_01',
-    actorEmail: 'admin@kindredcare.org',
+    actorEmail: OWNER_ADMIN_EMAIL,
     action: 'SETTINGS_UPDATE',
     targetType: 'SystemSettings',
     targetId: 'global',
@@ -563,27 +902,82 @@ class DatabaseManager {
         if (parsed.users && parsed.caregivers) {
           const legacyBookingIds = new Set(['book_101', 'book_102']);
           const legacyTxIds = new Set(['tx_9841_live', 'tx_8720_live']);
-          const hadLegacy =
+          let dirty =
             (parsed.bookings || []).some((b: Booking) => legacyBookingIds.has(b.id)) ||
             (parsed.transactions || []).some((t: Transaction) => legacyTxIds.has(t.id));
 
-          let migratedImages = false;
+          if (dirty) {
+            parsed.bookings = (parsed.bookings || []).filter((b: Booking) => !legacyBookingIds.has(b.id));
+            parsed.transactions = (parsed.transactions || []).filter((t: Transaction) => !legacyTxIds.has(t.id));
+          }
+
+          // Upgrade legacy /src/assets/images/ and unsplash URLs to local /images/ paths
           for (const u of parsed.users || []) {
             if (typeof u.avatarUrl === 'string' && u.avatarUrl.startsWith('/src/assets/images/')) {
               u.avatarUrl = u.avatarUrl.replace('/src/assets/images/', '/images/');
-              migratedImages = true;
+              dirty = true;
+            }
+            if (typeof u.avatarUrl === 'string' && u.avatarUrl.includes('unsplash.com')) {
+              const seedMatch = SEED_USERS.find((su) => su.id === u.id);
+              u.avatarUrl = seedMatch?.avatarUrl || '/images/caregiver_elena_avatar_1792563356911.jpg';
+              dirty = true;
             }
           }
           for (const c of parsed.caregivers || []) {
             if (typeof c.avatarUrl === 'string' && c.avatarUrl.startsWith('/src/assets/images/')) {
               c.avatarUrl = c.avatarUrl.replace('/src/assets/images/', '/images/');
-              migratedImages = true;
+              dirty = true;
+            }
+            if (typeof c.avatarUrl === 'string' && c.avatarUrl.includes('unsplash.com')) {
+              const seedMatch = SEED_CAREGIVERS.find((sc) => sc.id === c.id);
+              c.avatarUrl = seedMatch?.avatarUrl || '/images/caregiver_marcus_avatar_1796058210374.jpg';
+              dirty = true;
             }
           }
 
-          if (hadLegacy || migratedImages) {
-            parsed.bookings = (parsed.bookings || []).filter((b: Booking) => !legacyBookingIds.has(b.id));
-            parsed.transactions = (parsed.transactions || []).filter((t: Transaction) => !legacyTxIds.has(t.id));
+          // Migrate admin owner account strictly to OWNER_ADMIN_EMAIL and ensure no other user has admin role
+          for (const u of parsed.users || []) {
+            if (u.id === 'user_admin_01' && u.email?.toLowerCase() !== OWNER_ADMIN_EMAIL) {
+              u.email = OWNER_ADMIN_EMAIL;
+              u.name = 'Arslan Ahmad (Owner)';
+              u.role = 'admin';
+              u.passwordHash = getInitialAdminPasswordHash();
+              dirty = true;
+            } else if (u.role === 'admin' && u.email?.toLowerCase() !== OWNER_ADMIN_EMAIL) {
+              u.role = 'customer';
+              dirty = true;
+            }
+          }
+          if (!parsed.users.some((u: User) => u.email?.toLowerCase() === OWNER_ADMIN_EMAIL)) {
+            parsed.users.unshift(SEED_USERS[0]);
+            dirty = true;
+          }
+
+          // Merge any newly seeded users, caregivers, and reviews missing from stored data
+          const existingUserIds = new Set((parsed.users || []).map((u: User) => u.id));
+          for (const su of SEED_USERS) {
+            if (!existingUserIds.has(su.id) && !parsed.users.some((u: User) => u.email?.toLowerCase() === su.email.toLowerCase())) {
+              parsed.users.push(su);
+              dirty = true;
+            }
+          }
+          const existingCaregiverIds = new Set((parsed.caregivers || []).map((c: CaregiverProfile) => c.id));
+          for (const sc of SEED_CAREGIVERS) {
+            if (!existingCaregiverIds.has(sc.id)) {
+              parsed.caregivers.push(sc);
+              dirty = true;
+            }
+          }
+          const existingReviewIds = new Set((parsed.reviews || []).map((r: Review) => r.id));
+          parsed.reviews = parsed.reviews || [];
+          for (const sr of SEED_REVIEWS) {
+            if (!existingReviewIds.has(sr.id)) {
+              parsed.reviews.push(sr);
+              dirty = true;
+            }
+          }
+
+          if (dirty) {
             this.saveDataDirect(parsed);
           }
           return parsed;

@@ -11,6 +11,7 @@ interface CaregiverSearchDirectoryProps {
   initialDay?: string;
   onSelectCaregiver: (caregiver: CaregiverProfile) => void;
   onBookCaregiver: (caregiver: CaregiverProfile) => void;
+  onChatCaregiver?: (caregiver: CaregiverProfile) => void;
 }
 
 export const CaregiverSearchDirectory: React.FC<CaregiverSearchDirectoryProps> = ({
@@ -18,7 +19,8 @@ export const CaregiverSearchDirectory: React.FC<CaregiverSearchDirectoryProps> =
   initialCity = '',
   initialDay = 'all',
   onSelectCaregiver,
-  onBookCaregiver
+  onBookCaregiver,
+  onChatCaregiver
 }) => {
   const { formatPrice, convertFromUSD } = useCurrency();
 
@@ -149,7 +151,7 @@ export const CaregiverSearchDirectory: React.FC<CaregiverSearchDirectoryProps> =
         </form>
 
         {/* Detailed Filters Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 pt-2 text-xs">
           
           {/* Service */}
           <div>
@@ -175,11 +177,31 @@ export const CaregiverSearchDirectory: React.FC<CaregiverSearchDirectoryProps> =
             <label className="block font-semibold text-slate-700 mb-1">City or Region</label>
             <input
               type="text"
-              placeholder="e.g. Seattle, WA"
+              placeholder="Seattle, London, Toronto..."
               value={city}
               onChange={(e) => setCity(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 focus:ring-2 focus:ring-teal-600"
             />
+          </div>
+
+          {/* Language */}
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Language</label>
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 focus:ring-2 focus:ring-teal-600"
+            >
+              <option value="all">All Languages</option>
+              <option value="English">English</option>
+              <option value="Spanish">Spanish</option>
+              <option value="Urdu">Urdu</option>
+              <option value="Hindi">Hindi</option>
+              <option value="French">French</option>
+              <option value="Mandarin">Mandarin</option>
+              <option value="Japanese">Japanese</option>
+              <option value="Italian">Italian</option>
+            </select>
           </div>
 
           {/* Day of Week */}
@@ -233,7 +255,7 @@ export const CaregiverSearchDirectory: React.FC<CaregiverSearchDirectoryProps> =
               </span>
             </label>
 
-            {(service !== 'all' || city || day !== 'all' || maxHourlyRate !== 60 || verifiedOnly) && (
+            {(service !== 'all' || city || language !== 'all' || day !== 'all' || maxHourlyRate !== 60 || verifiedOnly) && (
               <button
                 type="button"
                 onClick={handleResetFilters}
@@ -296,6 +318,7 @@ export const CaregiverSearchDirectory: React.FC<CaregiverSearchDirectoryProps> =
               caregiver={cg}
               onSelect={onSelectCaregiver}
               onBook={onBookCaregiver}
+              onChat={onChatCaregiver}
               isFavorite={favorites.includes(cg.id)}
               onToggleFavorite={handleToggleFavorite}
             />

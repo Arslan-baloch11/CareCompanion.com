@@ -63,18 +63,8 @@ export const AuthModal: React.FC = () => {
     return () => clearInterval(timer);
   }, [cooldown]);
 
-  // When opening OTP screen, inspect the dispatched code for easy reviewer testing
   useEffect(() => {
-    if (authModalMode === 'otp' && pendingVerificationEmail) {
-      fetch(`/api/admin/outbox-inspect?email=${encodeURIComponent(pendingVerificationEmail)}`)
-        .then(res => safeParseJson<any>(res))
-        .then(data => {
-          if (data.success && data.codeSnippet) {
-            setOutboxCode(data.codeSnippet);
-          }
-        })
-        .catch(console.error);
-    }
+    setOutboxCode(null);
   }, [authModalMode, pendingVerificationEmail]);
 
   if (!isAuthModalOpen) return null;
@@ -235,13 +225,6 @@ export const AuthModal: React.FC = () => {
       setCooldown(60);
       setSuccessMessage('A fresh 6-digit verification code was sent to your email.');
       setTimeout(() => setSuccessMessage(null), 4000);
-
-      // Refresh inspector
-      fetch(`/api/admin/outbox-inspect?email=${encodeURIComponent(pendingVerificationEmail)}`)
-        .then(r => safeParseJson<any>(r))
-        .then(data => {
-          if (data.success && data.codeSnippet) setOutboxCode(data.codeSnippet);
-        });
     } else {
       setErrorMessage(res.error || 'Could not resend verification code.');
     }
@@ -543,35 +526,27 @@ export const AuthModal: React.FC = () => {
                 <p className="text-xs text-slate-500">Welcome back to your care dashboard</p>
               </div>
 
-              {/* Demo Account Quick Switch Buttons for Reviewer */}
+              {/* Demo Account Quick Switch Buttons (Customer & Caregiver only) */}
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
                 <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                  One-Tap Demo Accounts
+                  Quick Preview Accounts
                 </span>
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => handleDemoQuickLogin('claire.family@kindredcare.org', 'FamilyCare2026!')}
-                    className="p-1.5 text-[11px] font-medium bg-white border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700 truncate disabled:opacity-60"
+                    className="p-2 text-[11px] font-medium bg-white border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700 truncate disabled:opacity-60"
                   >
-                    Customer
+                    Customer Demo
                   </button>
                   <button
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => handleDemoQuickLogin('sarah.mitchell@kindredcare.org', 'CareGiver2026!')}
-                    className="p-1.5 text-[11px] font-medium bg-white border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700 truncate disabled:opacity-60"
+                    className="p-2 text-[11px] font-medium bg-white border border-slate-200 rounded-md hover:bg-slate-50 text-slate-700 truncate disabled:opacity-60"
                   >
-                    Caregiver
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isSubmitting}
-                    onClick={() => handleDemoQuickLogin('admin@kindredcare.org', 'KindredCare2026!')}
-                    className="p-1.5 text-[11px] font-medium bg-amber-50 border border-amber-200 rounded-md hover:bg-amber-100 text-amber-800 truncate disabled:opacity-60"
-                  >
-                    Admin
+                    Caregiver Demo
                   </button>
                 </div>
               </div>

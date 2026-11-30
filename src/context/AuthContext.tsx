@@ -240,6 +240,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const switchDemoRole = async (role: UserRole) => {
+    if (role === 'admin') return;
     setIsLoading(true);
     try {
       const res = await fetch('/api/auth/switch-demo-user', {
@@ -276,16 +277,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const refreshUser = async () => {
-    if (!user) return;
+    if (!user || !token) return;
     try {
-      const res = await fetch('/api/admin/users');
+      const res = await fetch('/api/auth/session', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       const data = await safeParseJson<any>(res);
-      if (data.success) {
-        const found = data.users.find((u: User) => u.id === user.id);
-        if (found) {
-          setUser(found);
-          localStorage.setItem('kindred_user', JSON.stringify(found));
-        }
+      if (data.success && data.user) {
+        setUser(data.user);
+        localStorage.setItem('kindred_user', JSON.stringify(data.user));
       }
     } catch (e) {
       console.error(e);
