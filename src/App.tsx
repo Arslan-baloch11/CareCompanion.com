@@ -20,6 +20,7 @@ import { SubscriptionModal } from './components/SubscriptionModal.tsx';
 import { Footer } from './components/Footer.tsx';
 import { Booking, CaregiverProfile, Review, ServiceType } from './types/index.ts';
 import { safeParseJson } from './lib/safeJson.ts';
+import { apiUrl } from './lib/api.ts';
 import { ShieldCheck, Heart, Sparkles, CheckCircle2, Star, Calendar, MessageSquare, ArrowRight } from 'lucide-react';
 
 function AppContent() {
@@ -62,8 +63,8 @@ function AppContent() {
   const loadInitialData = async () => {
     try {
       const [cgRes, revRes] = await Promise.all([
-        fetch('/api/caregivers'),
-        fetch('/api/reviews')
+        fetch(apiUrl('/api/caregivers')),
+        fetch(apiUrl('/api/reviews'))
       ]);
       const [cgData, revData] = await Promise.all([safeParseJson<any>(cgRes), safeParseJson<any>(revRes)]);
 

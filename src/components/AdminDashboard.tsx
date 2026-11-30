@@ -16,6 +16,7 @@ import {
 import { Booking, CaregiverProfile, Dispute, EmailLog, AuditLog, User, SystemSettings } from '../types/index.ts';
 import { useCurrency } from '../context/CurrencyContext.tsx';
 import { safeParseJson, getAuthHeaders } from '../lib/safeJson.ts';
+import { apiUrl } from '../lib/api.ts';
 
 export const AdminDashboard: React.FC = () => {
   const { formatPrice } = useCurrency();
@@ -74,15 +75,15 @@ export const AdminDashboard: React.FC = () => {
     try {
       const headers = getAuthHeaders();
       const [mRes, bRes, qRes, uRes, eRes, aRes, dRes, sRes, tRes] = await Promise.all([
-        fetch('/api/admin/metrics', { headers }),
-        fetch('/api/admin/bookings', { headers }),
-        fetch('/api/admin/verification-queue', { headers }),
-        fetch('/api/admin/users', { headers }),
-        fetch('/api/admin/email-logs', { headers }),
-        fetch('/api/admin/audit-logs', { headers }),
-        fetch('/api/admin/disputes', { headers }),
-        fetch('/api/admin/settings', { headers }),
-        fetch('/api/admin/transactions', { headers })
+        fetch(apiUrl('/api/admin/metrics'), { headers }),
+        fetch(apiUrl('/api/admin/bookings'), { headers }),
+        fetch(apiUrl('/api/admin/verification-queue'), { headers }),
+        fetch(apiUrl('/api/admin/users'), { headers }),
+        fetch(apiUrl('/api/admin/email-logs'), { headers }),
+        fetch(apiUrl('/api/admin/audit-logs'), { headers }),
+        fetch(apiUrl('/api/admin/disputes'), { headers }),
+        fetch(apiUrl('/api/admin/settings'), { headers }),
+        fetch(apiUrl('/api/admin/transactions'), { headers })
       ]);
 
       if (mRes.status === 401 || mRes.status === 403) {
@@ -135,7 +136,7 @@ export const AdminDashboard: React.FC = () => {
 
   const handleVerifyBadge = async (caregiverId: string, badgeType: string, decision: 'approve' | 'reject', documentId?: string) => {
     try {
-      const res = await fetch('/api/admin/verify-caregiver', {
+      const res = await fetch(apiUrl('/api/admin/verify-caregiver'), {
         method: 'POST',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ caregiverId, badgeType, decision, documentId })
@@ -151,7 +152,7 @@ export const AdminDashboard: React.FC = () => {
 
   const handleUpdateBookingStatus = async (bookingId: string, status: string) => {
     try {
-      const res = await fetch(`/api/admin/bookings/${bookingId}/status`, {
+      const res = await fetch(apiUrl(`/api/admin/bookings/${bookingId}/status`), {
         method: 'PUT',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ status })
@@ -168,7 +169,7 @@ export const AdminDashboard: React.FC = () => {
   const handleToggleUserStatus = async (userId: string, currentStatus: string) => {
     const nextStatus = currentStatus === 'active' ? 'suspended' : 'active';
     try {
-      const res = await fetch(`/api/admin/users/${userId}/status`, {
+      const res = await fetch(apiUrl(`/api/admin/users/${userId}/status`), {
         method: 'PUT',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ status: nextStatus })
@@ -193,7 +194,7 @@ export const AdminDashboard: React.FC = () => {
     setIsResolvingDispute(true);
 
     try {
-      const res = await fetch(`/api/admin/disputes/${resolvingDispute.id}/resolve`, {
+      const res = await fetch(apiUrl(`/api/admin/disputes/${resolvingDispute.id}/resolve`), {
         method: 'PUT',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ resolutionNotes: resolutionNotesInput.trim() })
@@ -215,7 +216,7 @@ export const AdminDashboard: React.FC = () => {
     e.preventDefault();
     if (!inspectEmail) return;
     try {
-      const res = await fetch(`/api/admin/outbox-inspect?email=${encodeURIComponent(inspectEmail)}`, {
+      const res = await fetch(apiUrl(`/api/admin/outbox-inspect?email=${encodeURIComponent(inspectEmail)}`), {
         headers: getAuthHeaders()
       });
       const data = await safeParseJson<any>(res);
@@ -230,7 +231,7 @@ export const AdminDashboard: React.FC = () => {
     setIsTestingSMTP(true);
     setSmtpTestResult(null);
     try {
-      const res = await fetch('/api/admin/test-smtp', {
+      const res = await fetch(apiUrl('/api/admin/test-smtp'), {
         method: 'POST',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
@@ -254,7 +255,7 @@ export const AdminDashboard: React.FC = () => {
     setIsUpdatingSMTP(true);
     setSmtpTestResult(null);
     try {
-      const res = await fetch('/api/admin/update-smtp', {
+      const res = await fetch(apiUrl('/api/admin/update-smtp'), {
         method: 'POST',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ smtpUser, smtpPass })
@@ -278,7 +279,7 @@ export const AdminDashboard: React.FC = () => {
     setIsSavingPolicy(true);
     setPolicyStatusMessage(null);
     try {
-      const res = await fetch('/api/admin/settings', {
+      const res = await fetch(apiUrl('/api/admin/settings'), {
         method: 'PUT',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
@@ -306,7 +307,7 @@ export const AdminDashboard: React.FC = () => {
     setIsSavingPassword(true);
     setPasswordStatusMessage(null);
     try {
-      const res = await fetch('/api/admin/change-password', {
+      const res = await fetch(apiUrl('/api/admin/change-password'), {
         method: 'POST',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
@@ -331,7 +332,7 @@ export const AdminDashboard: React.FC = () => {
 
   const handleDownloadCsv = async (type: 'bookings' | 'transactions') => {
     try {
-      const res = await fetch(`/api/admin/export/${type}`, { headers: getAuthHeaders() });
+      const res = await fetch(apiUrl(`/api/admin/export/${type}`), { headers: getAuthHeaders() });
       if (!res.ok) return;
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);

@@ -12,6 +12,19 @@ dotenv.config();
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
+const isServerless = Boolean(
+  process.env.VERCEL || process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME
+);
+
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', req.headers.origin || '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+  next();
+});
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -1625,7 +1638,7 @@ app.post('/api/admin/update-smtp', async (req: Request, res: Response) => {
 
   // Persist to .env when writable (non-serverless)
   try {
-    if (!process.env.VERCEL) {
+    if (!isServerless) {
       const fs = await import('node:fs');
       const envPath = path.resolve(process.cwd(), '.env');
       const existingLines = fs.existsSync(envPath)
@@ -1737,7 +1750,7 @@ async function startServer() {
   });
 }
 
-if (!process.env.VERCEL) {
+if (!isServerless) {
   startServer();
 }
 

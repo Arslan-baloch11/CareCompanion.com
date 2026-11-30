@@ -4,6 +4,7 @@ import { CaregiverProfile, ServiceType } from '../types/index.ts';
 import { CaregiverCard } from './CaregiverCard.tsx';
 import { useCurrency } from '../context/CurrencyContext.tsx';
 import { safeParseJson } from '../lib/safeJson.ts';
+import { apiUrl } from '../lib/api.ts';
 
 interface CaregiverSearchDirectoryProps {
   initialService?: ServiceType | 'all';
@@ -63,7 +64,7 @@ export const CaregiverSearchDirectory: React.FC<CaregiverSearchDirectoryProps> =
       if (verifiedOnly) params.append('verifiedOnly', 'true');
       if (day && day !== 'all') params.append('day', day);
 
-      const res = await fetch(`/api/caregivers?${params.toString()}`);
+      const res = await fetch(apiUrl(`/api/caregivers?${params.toString()}`));
       const data = await safeParseJson<any>(res);
       if (!res.ok) {
         throw new Error(data.error || 'Could not load caregivers.');

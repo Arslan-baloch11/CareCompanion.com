@@ -3,6 +3,7 @@ import { X, Star, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Booking } from '../types/index.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { safeParseJson } from '../lib/safeJson.ts';
+import { apiUrl } from '../lib/api.ts';
 
 interface ReviewModalProps {
   booking: Booking | null;
@@ -37,7 +38,7 @@ export const ReviewModal: React.FC<ReviewModalProps> = ({
     setErrorMessage(null);
 
     try {
-      const res = await fetch('/api/reviews', {
+      const res = await fetch(apiUrl('/api/reviews'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -3,6 +3,7 @@ import { X, Send, User, Clock, CheckCheck, MessageSquare } from 'lucide-react';
 import { Message } from '../types/index.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { safeParseJson, getAuthHeaders } from '../lib/safeJson.ts';
+import { apiUrl } from '../lib/api.ts';
 
 interface ChatDrawerProps {
   isOpen: boolean;
@@ -26,7 +27,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   const fetchMessages = async () => {
     if (!user || !targetUserId) return;
     try {
-      const res = await fetch(`/api/messages/thread?userId1=${user.id}&userId2=${targetUserId}`, {
+      const res = await fetch(apiUrl(`/api/messages/thread?userId1=${user.id}&userId2=${targetUserId}`), {
         headers: getAuthHeaders()
       });
       const data = await safeParseJson<any>(res);
@@ -61,7 +62,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     setIsSending(true);
 
     try {
-      const res = await fetch('/api/messages', {
+      const res = await fetch(apiUrl('/api/messages'), {
         method: 'POST',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({

@@ -4,6 +4,7 @@ import confetti from 'canvas-confetti';
 import { useCurrency } from '../context/CurrencyContext.tsx';
 import { Booking } from '../types/index.ts';
 import { safeParseJson, getAuthHeaders } from '../lib/safeJson.ts';
+import { apiUrl } from '../lib/api.ts';
 
 interface PaymentModalProps {
   bookingDraft: any | null;
@@ -57,7 +58,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
     try {
       // 1. Create booking on server first with conflict validation
-      const bookingRes = await fetch('/api/bookings', {
+      const bookingRes = await fetch(apiUrl('/api/bookings'), {
         method: 'POST',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(bookingDraft)
@@ -71,7 +72,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       const createdBooking = bookingData.booking;
 
       // 2. Process payment checkout
-      const payRes = await fetch('/api/payments/checkout', {
+      const payRes = await fetch(apiUrl('/api/payments/checkout'), {
         method: 'POST',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({

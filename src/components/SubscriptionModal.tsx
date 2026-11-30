@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.tsx';
 import { useCurrency } from '../context/CurrencyContext.tsx';
 import { Subscription } from '../types/index.ts';
 import { safeParseJson, getAuthHeaders } from '../lib/safeJson.ts';
+import { apiUrl } from '../lib/api.ts';
 
 interface SubscriptionModalProps {
   isOpen: boolean;
@@ -21,7 +22,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
   const fetchSub = async () => {
     if (!user) return;
     try {
-      const res = await fetch(`/api/subscriptions/${user.id}`, { headers: getAuthHeaders() });
+      const res = await fetch(apiUrl(`/api/subscriptions/${user.id}`), { headers: getAuthHeaders() });
       const data = await safeParseJson<any>(res);
       if (data.success) {
         setCurrentSub(data.subscription);
@@ -48,7 +49,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
 
     setIsLoading(true);
     try {
-      const res = await fetch('/api/subscriptions/subscribe', {
+      const res = await fetch(apiUrl('/api/subscriptions/subscribe'), {
         method: 'POST',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ userId: user.id })
@@ -69,7 +70,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, on
     if (!user) return;
     setIsLoading(true);
     try {
-      const res = await fetch('/api/subscriptions/cancel', {
+      const res = await fetch(apiUrl('/api/subscriptions/cancel'), {
         method: 'POST',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ userId: user.id })

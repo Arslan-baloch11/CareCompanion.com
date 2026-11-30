@@ -59,7 +59,7 @@ interface DatabaseSchema {
   settings: SystemSettings;
 }
 
-const DB_FILE_PATH = process.env.VERCEL
+const DB_FILE_PATH = (process.env.VERCEL || process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME)
   ? path.join('/tmp', 'local-data-store.json')
   : path.resolve(process.cwd(), 'local-data-store.json');
 

@@ -4,6 +4,7 @@ import { CaregiverProfile, ServiceType } from '../types/index.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useCurrency } from '../context/CurrencyContext.tsx';
 import { safeParseJson, getAuthHeaders } from '../lib/safeJson.ts';
+import { apiUrl } from '../lib/api.ts';
 
 interface BookingModalProps {
   caregiver: CaregiverProfile | null;
@@ -57,7 +58,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       setHasFreeTrialPerk(false);
       return;
     }
-    fetch(`/api/subscriptions/${user.id}`, { headers: getAuthHeaders() })
+    fetch(apiUrl(`/api/subscriptions/${user.id}`), { headers: getAuthHeaders() })
       .then((res) => safeParseJson<any>(res))
       .then((data) => {
         if (data.success && data.subscription && ['active', 'trialing'].includes(data.subscription.status)) {

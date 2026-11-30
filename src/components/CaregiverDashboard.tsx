@@ -21,6 +21,7 @@ import { Booking, CaregiverDocument, CaregiverProfile } from '../types/index.ts'
 import { useAuth } from '../context/AuthContext.tsx';
 import { useCurrency } from '../context/CurrencyContext.tsx';
 import { safeParseJson, getAuthHeaders } from '../lib/safeJson.ts';
+import { apiUrl } from '../lib/api.ts';
 
 interface CaregiverDashboardProps {
   onOpenChatWithCustomer: (customerId: string, customerName: string) => void;
@@ -49,7 +50,7 @@ export const CaregiverDashboard: React.FC<CaregiverDashboardProps> = ({ onOpenCh
     if (!user) return;
     try {
       setIsLoading(true);
-      const res = await fetch('/api/caregivers');
+      const res = await fetch(apiUrl('/api/caregivers'));
       const data = await safeParseJson<any>(res);
       if (data.success) {
         // Find profile belonging to this user or fallback to Sarah Mitchell demo
@@ -60,7 +61,7 @@ export const CaregiverDashboard: React.FC<CaregiverDashboardProps> = ({ onOpenCh
         setBioInput(match.bio);
 
         // Fetch bookings
-        const bRes = await fetch(`/api/bookings?userId=${user.id}&role=caregiver`, { headers: getAuthHeaders() });
+        const bRes = await fetch(apiUrl(`/api/bookings?userId=${user.id}&role=caregiver`), { headers: getAuthHeaders() });
         const bData = await safeParseJson<any>(bRes);
         if (bData.success) {
           setBookings(bData.bookings);
@@ -79,7 +80,7 @@ export const CaregiverDashboard: React.FC<CaregiverDashboardProps> = ({ onOpenCh
 
   const handleUpdateBookingStatus = async (bookingId: string, status: Booking['status']) => {
     try {
-      const res = await fetch(`/api/bookings/${bookingId}/status`, {
+      const res = await fetch(apiUrl(`/api/bookings/${bookingId}/status`), {
         method: 'PUT',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ status })
@@ -96,7 +97,7 @@ export const CaregiverDashboard: React.FC<CaregiverDashboardProps> = ({ onOpenCh
   const handleSaveProfile = async () => {
     if (!profile) return;
     try {
-      const res = await fetch(`/api/caregivers/${profile.id}`, {
+      const res = await fetch(apiUrl(`/api/caregivers/${profile.id}`), {
         method: 'PUT',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
@@ -122,7 +123,7 @@ export const CaregiverDashboard: React.FC<CaregiverDashboardProps> = ({ onOpenCh
     const updated = exists ? currentDays.filter(d => d !== day) : [...currentDays, day];
 
     try {
-      const res = await fetch(`/api/caregivers/${profile.id}`, {
+      const res = await fetch(apiUrl(`/api/caregivers/${profile.id}`), {
         method: 'PUT',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ availableDays: updated })
@@ -141,7 +142,7 @@ export const CaregiverDashboard: React.FC<CaregiverDashboardProps> = ({ onOpenCh
     if (!profile || !docTitle) return;
 
     try {
-      const res = await fetch(`/api/caregivers/${profile.id}/documents`, {
+      const res = await fetch(apiUrl(`/api/caregivers/${profile.id}/documents`), {
         method: 'POST',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
